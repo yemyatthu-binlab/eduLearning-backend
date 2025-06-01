@@ -1,10 +1,24 @@
-import { NextFunction, Request, Response } from "express";
+import { Request, Response } from "express";
 import bcrypt from "bcrypt";
+import dotenv from "dotenv";
+import jwt from "jsonwebtoken";
 import { PrismaClient } from "../../generated/prisma";
 import { catchAsyncErrors } from "../utils/catchAsyncErrors";
 
+dotenv.config();
+
 const prisma = new PrismaClient();
 
+/**
+ * This function handles the registration of an admin user.
+ * It validates the input, checks for existing users, hashes the password,
+ * and creates a new admin user in the database.
+ *
+ * *** It excludes the password from the response for security reasons. ***
+ * @param req - The request object containing the admin's email, password, and name.
+ * @param res - The response object to send the result back to the client.
+ * @returns A JSON response with the registration status and admin details.
+ */
 const registerAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
   const { email, password, name } = req.body;
 
@@ -32,6 +46,7 @@ const registerAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
         email,
         password: hashedPassword,
         name,
+        // role: role, // Default to UNKNOWN if no role is provided
       },
     });
 
@@ -48,4 +63,97 @@ const registerAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
   }
 });
 
-export { registerAdmin };
+const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET;
+
+/**
+ * This function handles the login of an admin user.
+ * It checks if the admin exists, verifies the password, and generates a JWT token.
+ * It also sets a cookie with the token for session management.
+ * @param req - The request object containing the admin's email and password.
+ * @param res - The response object to send the result back to the client.
+ * @returns A JSON response with the login status and admin details.
+ */
+const loginAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
+  const { email, password } = req.body;
+
+  try {
+    if (!email || !password) {
+      return res.status(400).json({ message: "All fields are required." });
+    }
+
+    const admin = await prisma.adminUser.findUnique({ where: { email } });
+    if (!admin) {
+      return res.status(401).json({ message: "Invalid credentials." });
+    }
+
+    const isMatch = await bcrypt.compare(password, admin.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid credentials." });
+    }
+
+    const accessTokenPayload = {
+      id: admin.id,
+      email: admin.email,
+      role: admin.role,
+    };
+    const accessToken = jwt.sign(
+      accessTokenPayload,
+      ACCESS_TOKEN_SECRET as string,
+      { expiresIn: "7d" }
+    );
+
+    res.cookie("access_token", accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    return res.json({
+      message: "Admin login successful",
+      accessToken,
+      data: {
+        id: admin.id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role,
+      },
+    });
+  } catch (error) {
+    console.error("Login Error:", error);
+    res.status(500).json({ message: "Internal server error." });
+  }
+});
+
+/**
+ * This function handles the logout of an admin user.
+ * It clears the cookie containing the JWT token to end the session.
+ *
+ * It simply checks for the presence of the access token in cookies to clear it.
+ *
+ * It returns a success message upon successful logout if the cookie is present.
+ *
+ * It rejects if the cookie is missing.
+ * @param req - The request object, which may contain the access_token in cookies.
+ * @param res - The response object to send the result back to the client.
+ * @returns A JSON response indicating successful logout.
+ */
+const logoutAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
+  const access_token = req.cookies?.access_token;
+
+  if (!access_token) {
+    return res
+      .status(401)
+      .json({ message: "Unauthorized: No active session." });
+  }
+
+  res.clearCookie("access_token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+  });
+
+  res.status(200).json({ message: "Logged out successfully." });
+});
+
+export { registerAdmin, loginAdmin, logoutAdmin };

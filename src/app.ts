@@ -5,13 +5,17 @@ import dotenv from "dotenv";
 import helmet from "helmet";
 import morgan from "morgan";
 import routes from "./routes/v1";
+import { limiter } from "./middlewares/rateLimiter";
+import router from "./routes/v1";
+import { authoriseAdmin } from "./middlewares/authorise";
+import { AdminRoles } from "./constants/roles";
 
 /* CONFIGURATIONS */
 dotenv.config();
 const app = express();
 /* CONFIGURATIONS */
 
-var whitelist = ["http://example1.com", "http://localhost:5173"];
+var whitelist = ["http://example.com", "http://localhost:3000"];
 var corsOptions = {
   origin: function (
     origin: any,
@@ -34,8 +38,33 @@ app
   .use(express.json())
   .use(cookieParser())
   .use(cors(corsOptions))
-  .use(helmet());
+  .use(helmet())
+  .use(limiter);
 
 app.use(routes);
+
+router.get(
+  "/api/v1/admin/dashboard",
+  authoriseAdmin([AdminRoles.ADMIN]),
+  (req, res) => {
+    res.json({ message: "Welcome Admin", admin: (req as any).admin });
+  }
+);
+
+router.get(
+  "/api/v1/admin/course",
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]),
+  (req, res) => {
+    res.json({ message: "Course management allowed for ADMIN or CREATOR" });
+  }
+);
+
+router.get(
+  "/api/v1/admin/user",
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.MODERATOR]),
+  (req, res) => {
+    res.json({ message: "User management allowed for ADMIN or MODERATOR" });
+  }
+);
 
 export default app;
