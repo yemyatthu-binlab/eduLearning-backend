@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"
@@ -20,9 +14,9 @@ model AdminUser {
   password  String
   name      String
   role      Role     @default(UNKNOWN)
-  courses   Course[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  courses   Course[]
 }
 
 model User {
@@ -31,13 +25,13 @@ model User {
   name            String?  @db.VarChar(255)
   username        String   @unique @db.VarChar(255)
   password        String
-  courses         Course[]
   role            Role     @default(USER)
   status          Status   @default(ACTIVE)
   errorLoginCount Int      @default(0) @db.SmallInt
   randToken       String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  courses         Course[]
 }
 
 model Course {
@@ -46,11 +40,11 @@ model Course {
   imageUrl        String?
   progressPercent Int?      @default(0) @db.SmallInt
   userId          Int
-  user            User      @relation(fields: [userId], references: [id])
-  adminUser       AdminUser @relation(fields: [adminUserId], references: [id])
   adminUserId     Int
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+  adminUser       AdminUser @relation(fields: [adminUserId], references: [id])
+  user            User      @relation(fields: [userId], references: [id])
 }
 
 enum Status {
