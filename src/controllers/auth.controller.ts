@@ -54,12 +54,15 @@ const registerAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
     const { password: _, ...adminWithoutPassword } = newAdmin;
 
     return res.status(201).json({
+      success: true,
       message: "Admin registered successfully.",
       data: adminWithoutPassword,
     });
   } catch (error) {
     console.error("Register Admin Error:", error);
-    return res.status(500).json({ message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 
@@ -109,19 +112,22 @@ const loginAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
 
+    res.cookie("role", admin.role);
+
     return res.json({
+      success: true,
       message: "Admin login successful",
-      accessToken,
       data: {
         id: admin.id,
         name: admin.name,
         email: admin.email,
         role: admin.role,
       },
+      accessToken,
     });
   } catch (error) {
     console.error("Login Error:", error);
-    res.status(500).json({ message: "Internal server error." });
+    res.status(500).json({ success: false, message: "Internal server error." });
   }
 });
 
@@ -139,21 +145,32 @@ const loginAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
  * @returns A JSON response indicating successful logout.
  */
 const logoutAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
-  const access_token = req.cookies?.access_token;
+  try {
+    const access_token = req.cookies?.access_token;
 
-  if (!access_token) {
+    if (!access_token) {
+      return res
+        .status(401)
+        .json({ message: "Unauthorized: No active session." });
+    }
+
+    res.clearCookie("access_token", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+    });
+
+    res.clearCookie("role");
+
+    res
+      .status(200)
+      .json({ success: true, message: "Logged out successfully." });
+  } catch (error) {
+    console.error("Logout Error:", error);
     return res
-      .status(401)
-      .json({ message: "Unauthorized: No active session." });
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
-
-  res.clearCookie("access_token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-  });
-
-  res.status(200).json({ message: "Logged out successfully." });
 });
 
 export { registerAdmin, loginAdmin, logoutAdmin };
