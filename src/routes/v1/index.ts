@@ -1,8 +1,12 @@
 import { Router } from "express";
 import authRoutes from "./auth.route";
+import courseRoutes from "./course.route";
+import moduleRoutes from "./module.route";
 
 const router = Router();
 
 router.use("/api/v1", authRoutes);
+router.use("/api/v1", courseRoutes);
+router.use("/api/v1", moduleRoutes);
 
 export default router;

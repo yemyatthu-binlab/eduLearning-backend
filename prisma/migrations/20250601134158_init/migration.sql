@@ -40,7 +40,7 @@ CREATE TABLE "Course" (
     "title" TEXT NOT NULL,
     "imageUrl" TEXT,
     "progressPercent" SMALLINT DEFAULT 0,
-    "userId" INTEGER NOT NULL,
+    "userId" INTEGER DEFAULT NULL,
     "adminUserId" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
