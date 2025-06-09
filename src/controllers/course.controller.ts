@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { PrismaClient } from "../../generated/prisma";
+import { PrismaClient, Role } from "../../generated/prisma";
 import { catchAsyncErrors } from "../utils/catchAsyncErrors";
 import { sendPaginatedResponse } from "../utils/paginationResponse";
 const prisma = new PrismaClient();
@@ -11,18 +11,28 @@ const prisma = new PrismaClient();
  */
 const createCourse = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
-    const { title, imageUrl, progressPercent, adminUserId } = req.body;
-    if (!title || !adminUserId) {
-      return res.status(400).json({ error: 'title and adminUserId are required' });
+    const { title } = req.body;
+    const adminUserId = req.admin?.id;
+    const file = req.file;
+
+    if (!title) {
+      return res.status(400).json({ message: "Course title is required." });
     }
+
+    if (!adminUserId) {
+      return res
+        .status(401)
+        .json({ message: "Invalid token or admin user not found." });
+    }
+
     const course = await prisma.course.create({
       data: {
         title,
-        imageUrl,
-        progressPercent,
         adminUserId,
+        imageUrl: file ? file.filename : undefined,
       },
     });
+
     return res.status(200).json({
       success: true,
       message: "Create successfully.",
@@ -44,18 +54,20 @@ const createCourse = catchAsyncErrors(async (req: Request, res: Response) => {
 const updateCourse = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { title, imageUrl ,progressPercent, adminUserId } = req.body;
+    const { title, imageUrl, progressPercent, adminUserId } = req.body;
     // Check if course exists
     const existingCourse = await prisma.course.findUnique({ where: { id } });
     if (!existingCourse) {
-      return res.status(404).json({ success: false, message: "Course not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Course not found." });
     }
     const updated = await prisma.course.update({
       where: { id },
       data: {
         ...(title && { title }),
-        ...(typeof imageUrl !== 'undefined' && { imageUrl }),
-        ...(typeof progressPercent !== 'undefined' && { progressPercent }),
+        ...(typeof imageUrl !== "undefined" && { imageUrl }),
+        ...(typeof progressPercent !== "undefined" && { progressPercent }),
         ...(adminUserId && { adminUserId }),
       },
       include: {
@@ -88,7 +100,9 @@ const detailCourse = catchAsyncErrors(async (req: Request, res: Response) => {
       include: { adminUser: true },
     });
     if (!course) {
-      return res.status(404).json({ success: false, message: "Course not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Course not found." });
     }
     return res.status(200).json({
       success: true,
@@ -96,7 +110,9 @@ const detailCourse = catchAsyncErrors(async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Detail Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 
@@ -107,13 +123,19 @@ const detailCourse = catchAsyncErrors(async (req: Request, res: Response) => {
  */
 const listCourses = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
-    const { page, limit } = req.body;
-    
-    if (!page || !limit || page === '' || limit === '') {
-      return res.status(400).json({ success: false, message: "Both page and limit parameters are required and cannot be empty." });
+    const { page, limit } = req.query;
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    if (!pageNum || !limitNum || pageNum <= 0 || limitNum <= 0) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Both 'page' and 'limit' must be positive numbers in query parameters.",
+      });
     }
-    const pageNum = parseInt(page as string);
-    const limitNum = parseInt(limit as string);
+
     const skip = (pageNum - 1) * limitNum;
 
     const [courses, total] = await Promise.all([
@@ -121,7 +143,7 @@ const listCourses = catchAsyncErrors(async (req: Request, res: Response) => {
         skip,
         take: limitNum,
         include: { adminUser: true },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
       }),
       prisma.course.count(),
     ]);
@@ -134,7 +156,10 @@ const listCourses = catchAsyncErrors(async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("List Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
   }
 });
 

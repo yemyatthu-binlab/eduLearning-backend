@@ -11,6 +11,14 @@ interface AdminJwtPayload {
   exp: number;
 }
 
+declare global {
+  namespace Express {
+    interface Request {
+      admin?: AdminJwtPayload;
+    }
+  }
+}
+
 export const authoriseAdmin = (allowedRoles: AdminRoles[]) =>
   catchAsyncErrors(async (req: Request, res: Response, next: NextFunction) => {
     const token = req.cookies?.access_token;

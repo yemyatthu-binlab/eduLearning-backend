@@ -20,7 +20,7 @@ const prisma = new PrismaClient();
  * @returns A JSON response with the registration status and admin details.
  */
 const registerAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
-  const { email, password, name } = req.body;
+  const { email, password, name, role } = req.body;
 
   try {
     if (!email || !password || !name) {
@@ -46,7 +46,7 @@ const registerAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
         email,
         password: hashedPassword,
         name,
-        // role: role, // Default to UNKNOWN if no role is provided
+        role: role || "UNKNOWN",
       },
     });
 
@@ -173,4 +173,54 @@ const logoutAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
   }
 });
 
-export { registerAdmin, loginAdmin, logoutAdmin };
+const verifyAdminAccessToken = catchAsyncErrors(
+  async (req: Request, res: Response) => {
+    try {
+      const token = req.cookies?.access_token;
+
+      if (!token) {
+        return res.status(401).json({
+          success: false,
+          message: "Unauthorized: No token provided.",
+        });
+      }
+
+      const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET as string) as {
+        id: string;
+        email: string;
+        role: string;
+      };
+      console.log("decoded:", decoded);
+
+      // Find admin user from DB
+      const admin = await prisma.adminUser.findUnique({
+        where: { email: decoded.email },
+      });
+
+      if (!admin) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Admin not found." });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Token is valid",
+        data: {
+          id: admin.id,
+          name: admin.name,
+          email: admin.email,
+          role: admin.role,
+        },
+        accessToken: token,
+      });
+    } catch (error) {
+      console.error("Token Verification Error:", error);
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid or expired token." });
+    }
+  }
+);
+
+export { registerAdmin, loginAdmin, logoutAdmin, verifyAdminAccessToken };
