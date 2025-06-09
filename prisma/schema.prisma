@@ -58,6 +58,28 @@ model Module {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   course    Course     @relation(fields: [courseId], references: [id])
+  screens   Screen[]
+}
+
+model Screen {
+  id        String    @id @default(uuid())
+  moduleId  String
+  type      ScreenType
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  module    Module    @relation(fields: [moduleId], references: [id])
+  cover     CoverScreen[]
+}
+
+model CoverScreen {
+  id            Int       @id @default(autoincrement())
+  screenID      String
+  title         String?
+  desc          String?
+  learningTime  Int?      // total minutes, e.g. 150 for 2h 30m
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  screen        Screen    @relation(fields: [screenID], references: [id])
 }
 
 enum Status {
@@ -77,4 +99,12 @@ enum Role {
 enum ModuleType {
   LESSON
   QUESTION
+}
+
+enum ScreenType {
+  COVER
+  BLANK
+  VIDEO
+  SLIDESHOW
+  DOCUMENT
 }
