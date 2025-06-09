@@ -15,10 +15,7 @@ dotenv.config();
 const app = express();
 /* CONFIGURATIONS */
 
-var whitelist = [
-  "http://localhost:3000",
-  "http://localhost:8000",
-];
+var whitelist = ["http://localhost:3000", "http://localhost:8000"];
 var corsOptions = {
   origin: function (
     origin: any,
@@ -37,14 +34,16 @@ var corsOptions = {
 
 app
   .use(morgan("dev"))
-  .use(express.urlencoded({ extended: true }))
   .use(express.json())
+  .use(express.urlencoded({ extended: true }))
   .use(cookieParser())
   .use(cors(corsOptions))
   .use(helmet())
   .use(limiter);
 
 app.use(routes);
+
+app.use("/api/storage", express.static(__dirname + "/upload"));
 
 router.get(
   "/api/v1/admin/dashboard",
