@@ -31,7 +31,7 @@ model User {
   randToken       String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  courses         Course[]
+  courses         UserCourse[]
 }
 
 model Course {
@@ -44,9 +44,21 @@ model Course {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   adminUser       AdminUser @relation(fields: [adminUserId], references: [id])
-  user            User?     @relation(fields: [userId], references: [id])
+  users           UserCourse[]
   modules         Module[]
 }
+
+model UserCourse {
+  userId    Int
+  user      User   @relation(fields: [userId], references: [id])
+  courseId  String
+  course    Course @relation(fields: [courseId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, courseId])
+}
+
 
 model Module {
   id        String     @id @default(uuid())
@@ -63,6 +75,8 @@ model Module {
 enum Status {
   ACTIVE
   INACTIVE
+  DEACTIVATED
+  INVITED
   DELETED
 }
 
