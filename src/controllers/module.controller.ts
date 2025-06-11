@@ -89,7 +89,7 @@ const deleteModule = catchAsyncErrors(async (req: Request, res: Response) => {
  */
 const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
-    const { page = 1, limit = 10, courseId, type } = req.query;
+    const { page = 1, limit = 10, courseId } = req.query;
     const pageNum = Number(page);
     const limitNum = Number(limit);
     const skip = (pageNum - 1) * limitNum;
@@ -99,15 +99,11 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
       where.courseId = courseId as string;
     }
 
-    if (type) {
-      where.type = type as string;
-    }
-
     const [modules, total] = await Promise.all([
       prisma.module.findMany({
         skip,
         take: limitNum,
-        include: { course: true },
+        include: { course: true, screens: true },
         orderBy: { createdAt: 'desc' },
         where,
       }),
