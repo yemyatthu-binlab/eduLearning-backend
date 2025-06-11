@@ -32,7 +32,7 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
     const { id } = req.params;
     const module = await prisma.module.findUnique({
       where: { id: id },
-      include: { course: true },
+      include: { course: true, screens: true }, // Include related screens if needed
     });
     if (!module) {
       return res.status(404).json({ success: false, message: "Module not found." });
@@ -89,14 +89,20 @@ const deleteModule = catchAsyncErrors(async (req: Request, res: Response) => {
  */
 const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
-    const { page = 1, limit = 10, courseId, type } = req.body;
-    const pageNum = parseInt(page as string);
-    const limitNum = parseInt(limit as string);
+    const { page = 1, limit = 10, courseId, type } = req.query;
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
     const skip = (pageNum - 1) * limitNum;
-    const where = {
-      ...(courseId && { courseId }),
-      ...(type && { type }),
-    };
+    const where: any = {};
+
+    if (courseId) {
+      where.courseId = courseId as string;
+    }
+
+    if (type) {
+      where.type = type as string;
+    }
+
     const [modules, total] = await Promise.all([
       prisma.module.findMany({
         skip,
@@ -109,10 +115,10 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
     ]);
 
     return sendPaginatedResponse(res, modules, {
-        total,
-        page: pageNum,
-        limit: limitNum,
-        totalPages: Math.ceil(total / limitNum),
+      total,
+      page: pageNum,
+      limit: limitNum,
+      totalPages: Math.ceil(total / limitNum),
     });
   } catch (error) {
     console.error("List Modules Error:", error);

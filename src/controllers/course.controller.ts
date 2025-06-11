@@ -163,4 +163,20 @@ const listCourses = catchAsyncErrors(async (req: Request, res: Response) => {
   }
 });
 
-export { createCourse, updateCourse, detailCourse, listCourses };
+const deleteCourse = catchAsyncErrors(async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const existing = await prisma.course.findUnique({ where: { id: id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Course not found." });
+    }
+    await prisma.course.delete({ where: { id: id } });
+    return res.status(200).json({ success: true, message: "Course deleted successfully." });
+  } catch (error) {
+    console.error("Delete Course Error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error." });
+  }
+});
+
+
+export { createCourse, updateCourse, detailCourse, listCourses, deleteCourse };

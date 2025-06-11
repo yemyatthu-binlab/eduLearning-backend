@@ -4,6 +4,7 @@ import {
   updateCourse,
   detailCourse,
   listCourses,
+  deleteCourse,
 } from "../../controllers/course.controller";
 import { authoriseAdmin } from "../../middlewares/authorise";
 import { AdminRoles } from "../../constants/roles";
@@ -20,5 +21,6 @@ router.post(
 router.put("/admin/course/:id", updateCourse);
 router.get("/admin/course/:id", detailCourse);
 router.get("/admin/courses", listCourses);
+router.delete("/admin/module/:id", deleteCourse);
 
 export default router;

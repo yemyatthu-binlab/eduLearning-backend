@@ -1,13 +1,13 @@
 import { Router } from "express";
-import { createScreen } from "../../controllers/screen.controller";
+import { createScreen, deleteScreen, getScreenById, updateScreen } from "../../controllers/screen.controller";
 
 const router = Router();
 
 router.post("/admin/screen", createScreen);
-// router.put("/admin/module/:id", updateModule);
-// router.get("/admin/module/:id", getModuleById);
+router.put("/admin/screen/:id", updateScreen);
+router.get("/admin/screen/:id", getScreenById);
 // router.get("/admin/modules", listModules);
 // router.post("/admin/sorting-modules", sortModules);
-// router.delete("/admin/module/:id", deleteModule);
+router.delete("/admin/screen/:id", deleteScreen);
 
 export default router;
