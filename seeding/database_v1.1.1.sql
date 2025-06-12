@@ -15,9 +15,9 @@ INSERT INTO "User" (
 )
 VALUES 
 ('user1@example.com', 'User One', 'userone', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'USER', 'ACTIVE', 0, 'token123abc', NOW(), NOW()),
-('user2@example.com', 'User Two', 'usertwo', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'USER', 'INACTIVE', 1, 'token456def', NOW(), NOW()),
+('user2@example.com', 'User Two', 'usertwo', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'USER', 'INVITED', 1, 'token456def', NOW(), NOW()),
 ('user3@example.com', 'User Three', 'userthree', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'USER', 'ACTIVE', 0, 'token789ghi', NOW(), NOW()),
-('user4@example.com', 'User Four', 'userfour', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'USER', 'INACTIVE', 3, 'token101jkl', NOW(), NOW()),
+('user4@example.com', 'User Four', 'userfour', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'USER', 'INVITED', 3, 'token101jkl', NOW(), NOW()),
 ('user5@example.com', 'User Five', 'userfive', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'USER', 'ACTIVE', 0, 'token112mno', NOW(), NOW());
 
 
