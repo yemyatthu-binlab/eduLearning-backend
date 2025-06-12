@@ -122,7 +122,26 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
       prisma.module.findMany({
         skip,
         take: limitNum,
-        include: { course: true, screens: true },
+      include: {
+        course: true,
+        screens: {
+          include: {
+            cover: true,     // Include CoverScreen data
+            blank: true,     // Include BlankScreen data
+            video: {
+              include: {
+                clips: true, // Include VideoClips for VideoScreen
+              },
+            },
+            slideShow: {
+              include: {
+                images: true, // Include SlideShowImages for SlideShowScreen
+              },
+            },
+            document: true,  // Include DocumentScreen data
+          },
+        },
+      },
         orderBy: { createdAt: 'asc' },
         where,
       }),
