@@ -32,7 +32,26 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
     const { id } = req.params;
     const module = await prisma.module.findUnique({
       where: { id: id },
-      include: { course: true, screens: true }, // Include related screens if needed
+      include: {
+        course: true,
+        screens: {
+          include: {
+            cover: true,     // Include CoverScreen data
+            blank: true,     // Include BlankScreen data
+            video: {
+              include: {
+                clips: true, // Include VideoClips for VideoScreen
+              },
+            },
+            slideShow: {
+              include: {
+                images: true, // Include SlideShowImages for SlideShowScreen
+              },
+            },
+            document: true,  // Include DocumentScreen data
+          },
+        },
+      },
     });
     if (!module) {
       return res.status(404).json({ success: false, message: "Module not found." });
@@ -104,7 +123,7 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
         skip,
         take: limitNum,
         include: { course: true, screens: true },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: 'asc' },
         where,
       }),
       prisma.module.count({ where }),
