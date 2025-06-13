@@ -143,7 +143,7 @@ const listCourses = catchAsyncErrors(async (req: Request, res: Response) => {
         skip,
         take: limitNum,
         include: { adminUser: true },
-        orderBy: { createdAt: "desc" },
+        orderBy: { createdAt: "asc" },
       }),
       prisma.course.count(),
     ]);

@@ -10,7 +10,7 @@ const prisma = new PrismaClient();
  */
 const createScreen = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
-    const { moduleId, type, title, desc, learningTime, clips, images } = req.body; // clips: [{ title, desc, videoPath }], images: [{ title, desc, imagePath }]
+    const { moduleId, type, title, desc, learningHours, learingMinutes, clips, images } = req.body; // clips: [{ title, desc, videoPath }], images: [{ title, desc, imagePath }]
     const file = req.file;
 
     if (!moduleId || !type) {
@@ -23,7 +23,7 @@ const createScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 
     if (type === 'COVER') {
       await prisma.coverScreen.create({
-        data: { ...screenData, learningTime: learningTime || null, imageUrl: file ? file.filename : null },
+        data: { ...screenData, learningHours: learningHours || null, imageUrl: file ? file.filename : null },
       });
     } else if (type === 'BLANK') {
       await prisma.blankScreen.create({ data: screenData });
@@ -81,7 +81,7 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
     const { id } = req.params;
     const module = await prisma.screen.findUnique({
       where: { id: id },
-      include: { cover: true, video: { include: { clips: true } }, slideShow: { include: { images: true } }, document: true },
+      include: { cover: true, blank: true, video: { include: { clips: true } }, slideShow: { include: { images: true } }, document: true },
     });
     if (!module) {
       return res.status(404).json({ success: false, message: "Screen not found." });
@@ -99,7 +99,7 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
 const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { title, desc, type, learningTime, clips, images, filePath } = req.body;
+    const { title, desc, type, learningHours, learningMinutes, clips, images, filePath } = req.body;
     const file = req.file;
 
     const existingScreen = await prisma.screen.findUnique({ where: { id } });
@@ -111,7 +111,10 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
       await prisma.coverScreen.updateMany({
         where: { screenId: id },
         data: {
-          ...(learningTime && { learningTime }),
+          ...(title && { title }),
+          ...(desc && { desc }),
+          ...(learningHours && { learningHours }),
+          ...(learningMinutes && { learningMinutes }),
           imageUrl: file ? file.filename : undefined,
         },
       });

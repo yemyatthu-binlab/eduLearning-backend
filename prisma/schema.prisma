@@ -87,15 +87,16 @@ model Screen {
 }
 
 model CoverScreen {
-  id            Int       @id @default(autoincrement())
-  screenId      String
-  title         String?
-  desc          String?
-  learningTime  Int?      // total minutes, e.g. 150 for 2h 30m
-  imageUrl      String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  screen        Screen    @relation(fields: [screenId], references: [id])
+  id              Int       @id @default(autoincrement())
+  screenId        String
+  title           String?
+  desc            String?
+  learningHours   Int?      // total minutes, e.g. 150 for 2h 30m
+  learningMinutes Int?
+  imageUrl        String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  screen          Screen    @relation(fields: [screenId], references: [id])
 }
 
 model BlankScreen {
