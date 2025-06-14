@@ -121,6 +121,7 @@ export const bulkCreateUsers = catchAsyncErrors(
           username: user.username,
           password: user.randToken,
           createdAt: user.createdAt,
+          id: user.id,
         });
       } catch (error) {
         errors.push({
@@ -133,7 +134,7 @@ export const bulkCreateUsers = catchAsyncErrors(
     res.status(201).json({
       success: true,
       message: "Added users successfully",
-      created: results,
+      data: results,
       errors,
     });
   }
@@ -366,5 +367,55 @@ export const getUserDetails = catchAsyncErrors(
       success: true,
       data: formattedUser,
     });
+  }
+);
+
+export const removeCourseFromUser = catchAsyncErrors(
+  async (req: Request, res: Response) => {
+    const { userId, courseId } = req.params;
+
+    if (!userId || isNaN(parseInt(userId))) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+    if (!courseId) {
+      return res.status(400).json({ message: "Course ID is required" });
+    }
+
+    const userIdNum = parseInt(userId);
+
+    const user = await prisma.user.findUnique({
+      where: { id: userIdNum },
+    });
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const course = await prisma.course.findUnique({
+      where: { id: courseId },
+    });
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    try {
+      await prisma.userCourse.delete({
+        where: {
+          userId_courseId: {
+            userId: userIdNum,
+            courseId: courseId,
+          },
+        },
+      });
+
+      res.status(200).json({
+        success: true,
+        message: "Course removed from user successfully",
+      });
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        message: "Somethings went worng",
+      });
+    }
   }
 );
