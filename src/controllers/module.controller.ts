@@ -49,6 +49,21 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
               },
             },
             document: true,  // Include DocumentScreen data
+            quizScreens: { // Include the quizScreens relation
+              include: {
+                question: { // Then include the base question details
+                  include: {
+                    // And now include the specific question type relations
+                    trueFalseQuestion: true,
+                    multipleChoiceQuestion: { include: { options: true } },
+                    imageChoiceQuestion: { include: { options: true } },
+                    fillInTheBlankQuestion: true,
+                  },
+                },
+              },
+              orderBy: { question: { sorting: 'asc' } }, // Order questions within a quiz screen
+            },
+
           },
         },
       },
@@ -122,26 +137,40 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
       prisma.module.findMany({
         skip,
         take: limitNum,
-      include: {
-        course: true,
-        screens: {
-          include: {
-            cover: true,     // Include CoverScreen data
-            blank: true,     // Include BlankScreen data
-            video: {
-              include: {
-                clips: true, // Include VideoClips for VideoScreen
+        include: {
+          course: true,
+          screens: {
+            include: {
+              cover: true,     // Include CoverScreen data
+              blank: true,     // Include BlankScreen data
+              video: {
+                include: {
+                  clips: true, // Include VideoClips for VideoScreen
+                },
               },
-            },
-            slideShow: {
-              include: {
-                images: true, // Include SlideShowImages for SlideShowScreen
+              slideShow: {
+                include: {
+                  images: true, // Include SlideShowImages for SlideShowScreen
+                },
               },
+              document: true,  // Include DocumentScreen data
+              quizScreens: { // Include the quizScreens relation
+              include: {
+                question: { // Then include the base question details
+                  include: {
+                    // And now include the specific question type relations
+                    trueFalseQuestion: true,
+                    multipleChoiceQuestion: { include: { options: true } },
+                    imageChoiceQuestion: { include: { options: true } },
+                    fillInTheBlankQuestion: true,
+                  },
+                },
+              },
+              orderBy: { question: { sorting: 'asc' } }, // Order questions within a quiz screen
             },
-            document: true,  // Include DocumentScreen data
+            },
           },
         },
-      },
         orderBy: { createdAt: 'asc' },
         where,
       }),

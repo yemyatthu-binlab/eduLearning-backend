@@ -75,6 +75,8 @@ model Module {
 model Screen {
   id        String    @id @default(uuid())
   moduleId  String
+  title     String?           // <-- ADD THIS LINE
+  desc      String?           // <-- ADD THIS LINE
   type      ScreenType
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -84,6 +86,7 @@ model Screen {
   video     VideoScreen[]
   slideShow SlideShowScreen[]
   document  DocumentScreen[]
+  quizScreens     QuizScreen[]
 }
 
 model CoverScreen {
@@ -164,6 +167,98 @@ model DocumentScreen {
   screen    Screen    @relation(fields: [screenId], references: [id])
 }
 
+model Question {
+  id                      String                    @id @default(uuid())
+  title                   String
+  type                    QuestionType
+  sorting                 Int?
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime                  @updatedAt
+  quizScreens             QuizScreen[]
+
+  // One-to-one optional relations to specific question type tables
+  trueFalseQuestion       TrueFalseQuestion?
+  multipleChoiceQuestion  MultipleChoiceQuestion?
+  imageChoiceQuestion     ImageChoiceQuestion?
+  fillInTheBlankQuestion  FillInTheBlankQuestion?
+}
+
+// Junction table for Screen <-> Question
+model QuizScreen {
+  id          Int      @id @default(autoincrement())
+  screenId    String
+  questionId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  screen      Screen   @relation(fields: [screenId], references: [id])
+  question    Question @relation(fields: [questionId], references: [id])
+
+  @@unique([screenId, questionId])
+}
+
+
+model TrueFalseQuestion {
+  id         Int      @id @default(autoincrement())
+  questionId String   @unique
+  title      String?
+  isCorrect  Boolean  // The correct answer (true or false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  question   Question @relation(fields: [questionId], references: [id])
+}
+
+model MultipleChoiceQuestion {
+  id         Int                      @id @default(autoincrement())
+  questionId String                   @unique
+  title      String?
+  createdAt  DateTime                 @default(now())
+  updatedAt  DateTime                 @updatedAt
+  question   Question                 @relation(fields: [questionId], references: [id])
+  options    MultipleChoiceOption[]   // Has many options
+}
+
+model MultipleChoiceOption {
+  id                     Int                      @id @default(autoincrement())
+  mcQuestionId           Int
+  optionText             String
+  isCorrect              Boolean
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+  multipleChoiceQuestion MultipleChoiceQuestion @relation(fields: [mcQuestionId], references: [id])
+}
+
+model ImageChoiceQuestion {
+  id         Int                 @id @default(autoincrement())
+  questionId String              @unique
+  title      String?
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  question   Question            @relation(fields: [questionId], references: [id])
+  options    ImageChoiceOption[]
+}
+
+model ImageChoiceOption {
+  id                  Int                 @id @default(autoincrement())
+  icQuestionId        Int
+  imagePath           String
+  isCorrect           Boolean
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  imageChoiceQuestion ImageChoiceQuestion @relation(fields: [icQuestionId], references: [id])
+}
+
+model FillInTheBlankQuestion {
+  id            Int      @id @default(autoincrement())
+  questionId    String   @unique
+  title         String?
+  correctAnswer String   // The expected answer string (or JSONB for multiple answers in PostgreSQL)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  question      Question @relation(fields: [questionId], references: [id])
+}
+
+
+
 enum Status {
   ACTIVE
   DEACTIVATED
@@ -190,4 +285,13 @@ enum ScreenType {
   VIDEO
   SLIDESHOW
   DOCUMENT
+  QUIZ
 }
+
+enum QuestionType {
+  TRUE_FALSE
+  MULTIPLE_CHOICE
+  IMAGE_CHOICE
+  FILL_IN_THE_BLANK
+}
+
