@@ -100,7 +100,27 @@ const createScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const module = await prisma.screen.findUnique({
+
+    // Function to deep clean objects by removing createdAt and updatedAt
+    const deepClean = (data: any): any => {
+      if (Array.isArray(data)) {
+        return data.map(item => deepClean(item));
+      }
+      if (typeof data === 'object' && data !== null) {
+        let cleanedObject: { [key: string]: any } = {};
+        for (const key in data) {
+          if (key === 'createdAt' || key === 'updatedAt') {
+            continue; // Skip these keys
+          }
+          cleanedObject[key] = deepClean(data[key]); // Recursively clean nested data
+        }
+        return cleanedObject;
+      }
+      return data;
+    };
+
+    // Fetch all necessary data for the screen. We'll filter it in post-processing.
+    const screen = await prisma.screen.findUnique({
       where: { id: id },
       include: {
         cover: true,
@@ -122,10 +142,58 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
         },
       },
     });
-    if (!module) {
+
+    if (!screen) {
       return res.status(404).json({ success: false, message: "Screen not found." });
     }
-    return res.status(200).json({ success: true, data: module });
+
+    // --- Start Post-Processing ---
+
+    // Apply deep clean for timestamps to the entire screen object
+    let processedScreen: any = deepClean(screen);
+
+    // Now, handle the conditional inclusion of specific screen types
+    // Since it's a single screen, we process it directly.
+    const newScreen: any = {
+      id: processedScreen.id,
+      moduleId: processedScreen.moduleId,
+      type: processedScreen.type,
+      // Add other top-level screen fields you want to keep if any
+      // For example, if you have a 'title' or 'description' directly on Screen model
+      // title: processedScreen.title,
+      // desc: processedScreen.desc,
+    };
+
+    // Conditionally add the relevant screen type data based on 'type'
+    switch (processedScreen.type) {
+      case "COVER":
+        newScreen.cover = processedScreen.cover;
+        break;
+      case "BLANK":
+        newScreen.blank = processedScreen.blank;
+        break;
+      case "VIDEO":
+        newScreen.video = processedScreen.video;
+        break;
+      case "SLIDESHOW":
+        newScreen.slideShow = processedScreen.slideShow;
+        break;
+      case "DOCUMENT":
+        newScreen.document = processedScreen.document;
+        break;
+      case "QUIZ":
+        newScreen.questions = processedScreen.questions;
+        break;
+      // No default needed as we only include specific types
+    }
+
+    // The `processedScreen` is now `newScreen` after this conditional logic
+    // We reassign it for clarity, but you could directly return `newScreen`
+    processedScreen = newScreen;
+
+    // --- End Post-Processing ---
+
+    return res.status(200).json({ success: true, data: processedScreen });
   } catch (error) {
     console.error("Get Screen Error:", error);
     return res.status(500).json({ success: false, message: "Internal server error." });
