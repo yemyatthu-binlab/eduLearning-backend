@@ -49,21 +49,18 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
               },
             },
             document: true,  // Include DocumentScreen data
-            quizScreens: { // Include the quizScreens relation
+            questions: { // This refers to QuizScreen[] in Screen model
               include: {
-                question: { // Then include the base question details
+                questions: { // This refers to Question[] in QuizScreen model
                   include: {
-                    // And now include the specific question type relations
                     trueFalseQuestion: true,
-                    multipleChoiceQuestion: { include: { options: true } },
-                    imageChoiceQuestion: { include: { options: true } },
+                    multipleChoiceQuestion: true,
+                    imageChoiceQuestion: true,
                     fillInTheBlankQuestion: true,
-                  },
-                },
-              },
-              orderBy: { question: { sorting: 'asc' } }, // Order questions within a quiz screen
+                  }
+                }
+              }
             },
-
           },
         },
       },
@@ -154,20 +151,18 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
                 },
               },
               document: true,  // Include DocumentScreen data
-              quizScreens: { // Include the quizScreens relation
-              include: {
-                question: { // Then include the base question details
-                  include: {
-                    // And now include the specific question type relations
-                    trueFalseQuestion: true,
-                    multipleChoiceQuestion: { include: { options: true } },
-                    imageChoiceQuestion: { include: { options: true } },
-                    fillInTheBlankQuestion: true,
-                  },
-                },
+              questions: { // This refers to QuizScreen[] in Screen model
+                include: {
+                  questions: { // This refers to Question[] in QuizScreen model
+                    include: {
+                      trueFalseQuestion: true,
+                      multipleChoiceQuestion: true,
+                      imageChoiceQuestion: true,
+                      fillInTheBlankQuestion: true,
+                    }
+                  }
+                }
               },
-              orderBy: { question: { sorting: 'asc' } }, // Order questions within a quiz screen
-            },
             },
           },
         },

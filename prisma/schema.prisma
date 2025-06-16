@@ -75,8 +75,6 @@ model Module {
 model Screen {
   id        String    @id @default(uuid())
   moduleId  String
-  title     String?           // <-- ADD THIS LINE
-  desc      String?           // <-- ADD THIS LINE
   type      ScreenType
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -86,7 +84,7 @@ model Screen {
   video     VideoScreen[]
   slideShow SlideShowScreen[]
   document  DocumentScreen[]
-  quizScreens     QuizScreen[]
+  questions QuizScreen[]
 }
 
 model CoverScreen {
@@ -167,14 +165,25 @@ model DocumentScreen {
   screen    Screen    @relation(fields: [screenId], references: [id])
 }
 
+model QuizScreen {
+  id        Int    @id @default(autoincrement())
+  screenId  String
+  title     String?
+  desc      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  screen    Screen    @relation(fields: [screenId], references: [id])
+  questions Question[] // Questions belong to the QuizScreen
+}
+
 model Question {
   id                      String                    @id @default(uuid())
-  title                   String
-  type                    QuestionType
+  quizScreenId            Int
+  type                    QuestionType?
   sorting                 Int?
   createdAt               DateTime                  @default(now())
   updatedAt               DateTime                  @updatedAt
-  quizScreens             QuizScreen[]
+  quizScreen              QuizScreen                @relation(fields: [quizScreenId], references: [id])
 
   // One-to-one optional relations to specific question type tables
   trueFalseQuestion       TrueFalseQuestion?
@@ -182,20 +191,6 @@ model Question {
   imageChoiceQuestion     ImageChoiceQuestion?
   fillInTheBlankQuestion  FillInTheBlankQuestion?
 }
-
-// Junction table for Screen <-> Question
-model QuizScreen {
-  id          Int      @id @default(autoincrement())
-  screenId    String
-  questionId  String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  screen      Screen   @relation(fields: [screenId], references: [id])
-  question    Question @relation(fields: [questionId], references: [id])
-
-  @@unique([screenId, questionId])
-}
-
 
 model TrueFalseQuestion {
   id         Int      @id @default(autoincrement())
@@ -211,41 +206,22 @@ model MultipleChoiceQuestion {
   id         Int                      @id @default(autoincrement())
   questionId String                   @unique
   title      String?
+  options    Json     
   createdAt  DateTime                 @default(now())
   updatedAt  DateTime                 @updatedAt
   question   Question                 @relation(fields: [questionId], references: [id])
-  options    MultipleChoiceOption[]   // Has many options
-}
-
-model MultipleChoiceOption {
-  id                     Int                      @id @default(autoincrement())
-  mcQuestionId           Int
-  optionText             String
-  isCorrect              Boolean
-  createdAt              DateTime                 @default(now())
-  updatedAt              DateTime                 @updatedAt
-  multipleChoiceQuestion MultipleChoiceQuestion @relation(fields: [mcQuestionId], references: [id])
 }
 
 model ImageChoiceQuestion {
   id         Int                 @id @default(autoincrement())
   questionId String              @unique
   title      String?
+  options    Json     
   createdAt  DateTime            @default(now())
   updatedAt  DateTime            @updatedAt
   question   Question            @relation(fields: [questionId], references: [id])
-  options    ImageChoiceOption[]
 }
 
-model ImageChoiceOption {
-  id                  Int                 @id @default(autoincrement())
-  icQuestionId        Int
-  imagePath           String
-  isCorrect           Boolean
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
-  imageChoiceQuestion ImageChoiceQuestion @relation(fields: [icQuestionId], references: [id])
-}
 
 model FillInTheBlankQuestion {
   id            Int      @id @default(autoincrement())
@@ -256,7 +232,6 @@ model FillInTheBlankQuestion {
   updatedAt     DateTime @updatedAt
   question      Question @relation(fields: [questionId], references: [id])
 }
-
 
 
 enum Status {
