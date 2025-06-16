@@ -8,7 +8,10 @@ CREATE TYPE "Role" AS ENUM ('UNKNOWN', 'USER', 'ADMIN', 'CREATOR', 'MODERATOR');
 CREATE TYPE "ModuleType" AS ENUM ('LESSON', 'QUESTION');
 
 -- CreateEnum
-CREATE TYPE "ScreenType" AS ENUM ('COVER', 'BLANK', 'VIDEO', 'SLIDESHOW', 'DOCUMENT');
+CREATE TYPE "ScreenType" AS ENUM ('COVER', 'BLANK', 'VIDEO', 'SLIDESHOW', 'DOCUMENT', 'QUIZ');
+
+-- CreateEnum
+CREATE TYPE "QuestionType" AS ENUM ('TRUE_FALSE', 'MULTIPLE_CHOICE', 'IMAGE_CHOICE', 'FILL_IN_THE_BLANK');
 
 -- CreateTable
 CREATE TABLE "AdminUser" (
@@ -95,7 +98,8 @@ CREATE TABLE "CoverScreen" (
     "screenId" TEXT NOT NULL,
     "title" TEXT,
     "desc" TEXT,
-    "learningTime" INTEGER,
+    "learningHours" INTEGER,
+    "learningMinutes" INTEGER,
     "imageUrl" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -178,6 +182,78 @@ CREATE TABLE "DocumentScreen" (
     CONSTRAINT "DocumentScreen_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "QuizScreen" (
+    "id" SERIAL NOT NULL,
+    "screenId" TEXT NOT NULL,
+    "title" TEXT,
+    "desc" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "QuizScreen_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Question" (
+    "id" TEXT NOT NULL,
+    "quizScreenId" INTEGER NOT NULL,
+    "type" "QuestionType",
+    "sorting" INTEGER,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Question_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "TrueFalseQuestion" (
+    "id" SERIAL NOT NULL,
+    "questionId" TEXT NOT NULL,
+    "title" TEXT,
+    "isCorrect" BOOLEAN NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "TrueFalseQuestion_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "MultipleChoiceQuestion" (
+    "id" SERIAL NOT NULL,
+    "questionId" TEXT NOT NULL,
+    "title" TEXT,
+    "options" JSONB NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "MultipleChoiceQuestion_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "ImageChoiceQuestion" (
+    "id" SERIAL NOT NULL,
+    "questionId" TEXT NOT NULL,
+    "title" TEXT,
+    "options" JSONB NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "ImageChoiceQuestion_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "FillInTheBlankQuestion" (
+    "id" SERIAL NOT NULL,
+    "questionId" TEXT NOT NULL,
+    "title" TEXT,
+    "correctAnswer" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "FillInTheBlankQuestion_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "AdminUser_email_key" ON "AdminUser"("email");
 
@@ -186,6 +262,18 @@ CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "User_username_key" ON "User"("username");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "TrueFalseQuestion_questionId_key" ON "TrueFalseQuestion"("questionId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "MultipleChoiceQuestion_questionId_key" ON "MultipleChoiceQuestion"("questionId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ImageChoiceQuestion_questionId_key" ON "ImageChoiceQuestion"("questionId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "FillInTheBlankQuestion_questionId_key" ON "FillInTheBlankQuestion"("questionId");
 
 -- AddForeignKey
 ALTER TABLE "Course" ADD CONSTRAINT "Course_adminUserId_fkey" FOREIGN KEY ("adminUserId") REFERENCES "AdminUser"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -222,3 +310,21 @@ ALTER TABLE "SlideShowImages" ADD CONSTRAINT "SlideShowImages_slideShowScreenId_
 
 -- AddForeignKey
 ALTER TABLE "DocumentScreen" ADD CONSTRAINT "DocumentScreen_screenId_fkey" FOREIGN KEY ("screenId") REFERENCES "Screen"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "QuizScreen" ADD CONSTRAINT "QuizScreen_screenId_fkey" FOREIGN KEY ("screenId") REFERENCES "Screen"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Question" ADD CONSTRAINT "Question_quizScreenId_fkey" FOREIGN KEY ("quizScreenId") REFERENCES "QuizScreen"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "TrueFalseQuestion" ADD CONSTRAINT "TrueFalseQuestion_questionId_fkey" FOREIGN KEY ("questionId") REFERENCES "Question"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MultipleChoiceQuestion" ADD CONSTRAINT "MultipleChoiceQuestion_questionId_fkey" FOREIGN KEY ("questionId") REFERENCES "Question"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ImageChoiceQuestion" ADD CONSTRAINT "ImageChoiceQuestion_questionId_fkey" FOREIGN KEY ("questionId") REFERENCES "Question"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "FillInTheBlankQuestion" ADD CONSTRAINT "FillInTheBlankQuestion_questionId_fkey" FOREIGN KEY ("questionId") REFERENCES "Question"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
