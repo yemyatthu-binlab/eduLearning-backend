@@ -2,6 +2,7 @@ import e, { Request, Response } from "express";
 import { PrismaClient, ScreenType, QuestionType } from "../../generated/prisma";
 import { catchAsyncErrors } from "../utils/catchAsyncErrors";
 import { sendPaginatedResponse } from "../utils/paginationResponse";
+import { handleAccordionScreenUpdate, handleBlankScreenUpdate, handleCoverScreenUpdate, handleDocumentScreenUpdate, handleFlashCardScreenUpdate, handleSlideShowScreenUpdate, handleSpringListScreenUpdate, handleVideoScreenUpdate } from "../utils/screenUpdateHelper";
 
 const prisma = new PrismaClient();
 
@@ -76,6 +77,30 @@ const createScreen = catchAsyncErrors(async (req: Request, res: Response) => {
           });
           break;
 
+        case ScreenType.ACCORDION:
+          await tx.accordionScreen.create({
+            data: {
+              ...specificScreenData,
+            },
+          });
+          break;
+
+        case ScreenType.SPRINGLIST:
+          await tx.springListScreen.create({
+            data: {
+              ...specificScreenData,
+            },
+          });
+          break;
+
+        case ScreenType.FLASHCARD:
+          await tx.flashCardScreen.create({
+            data: {
+              ...specificScreenData,
+            },
+          });
+          break;
+
         case ScreenType.QUIZ:
           await tx.quizScreen.create({
             data: specificScreenData,
@@ -128,6 +153,9 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
         video: { include: { clips: true } },
         slideShow: { include: { images: true } },
         document: true,
+        accordion: { include: { items: true } },
+        springList: { include: { items: true } },
+        flashCard: { include: { items: true } },
         questions: { // This refers to QuizScreen[] in Screen model
           include: {
             questions: { // This refers to Question[] in QuizScreen model
@@ -147,24 +175,14 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: "Screen not found." });
     }
 
-    // --- Start Post-Processing ---
-
-    // Apply deep clean for timestamps to the entire screen object
     let processedScreen: any = deepClean(screen);
 
-    // Now, handle the conditional inclusion of specific screen types
-    // Since it's a single screen, we process it directly.
     const newScreen: any = {
       id: processedScreen.id,
       moduleId: processedScreen.moduleId,
       type: processedScreen.type,
-      // Add other top-level screen fields you want to keep if any
-      // For example, if you have a 'title' or 'description' directly on Screen model
-      // title: processedScreen.title,
-      // desc: processedScreen.desc,
     };
 
-    // Conditionally add the relevant screen type data based on 'type'
     switch (processedScreen.type) {
       case "COVER":
         newScreen.cover = processedScreen.cover;
@@ -181,17 +199,18 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
       case "DOCUMENT":
         newScreen.document = processedScreen.document;
         break;
+      case "ACCORDION":
+        newScreen.accordion = processedScreen.accordion;
+      case "SPRINGLIST":
+        newScreen.springList = processedScreen.springList;
+      case "FLASHCARD":
+        newScreen.flashCard = processedScreen.flashCard;
       case "QUIZ":
         newScreen.questions = processedScreen.questions;
         break;
-      // No default needed as we only include specific types
     }
 
-    // The `processedScreen` is now `newScreen` after this conditional logic
-    // We reassign it for clarity, but you could directly return `newScreen`
     processedScreen = newScreen;
-
-    // --- End Post-Processing ---
 
     return res.status(200).json({ success: true, data: processedScreen });
   } catch (error) {
@@ -210,11 +229,6 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
       type,
       title,
       desc,
-      images,
-      clips,
-      // learningHours,
-      // learningMinutes,
-      // imageUrl,
     } = req.body;
 
     if (!id) {
@@ -234,6 +248,9 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
           video: { include: { clips: true } },
           slideShow: { include: { images: true } },
           document: true,
+          accordion: { include: { items: true } },
+          springList: { include: { items: true } },
+          flashCard: { include: { items: true } },
           questions: { // This refers to QuizScreen[] in Screen model
             include: {
               questions: { // This refers to Question[] in QuizScreen model
@@ -278,109 +295,28 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 
       switch (actualType) {
         case ScreenType.COVER:
-          const { learningHours, learningMinutes, imageUrl } = req.body;
-          if (!existingScreen.cover?.[0]?.id) {
-            throw new Error("CoverScreen record not found for this screen.");
-          }
-          await tx.coverScreen.update({
-            where: { id: existingScreen.cover[0].id },
-            data: {
-              ...specificScreenUpdateData,
-              learningHours: learningHours !== undefined ? learningHours : undefined,
-              learningMinutes: learningMinutes !== undefined ? learningMinutes : undefined,
-              imageUrl: imageUrl !== undefined ? imageUrl : undefined,
-            },
-          });
+          await handleCoverScreenUpdate(tx, req, existingScreen);
           break;
-
         case ScreenType.BLANK:
-          if (!existingScreen.blank?.[0]?.id) {
-            throw new Error("BlankScreen record not found for this screen.");
-          }
-          await tx.blankScreen.update({
-            where: { id: existingScreen.blank[0].id },
-            data: specificScreenUpdateData,
-          });
+          await handleBlankScreenUpdate(tx, req, existingScreen);
           break;
-
         case ScreenType.VIDEO:
-          if (!existingScreen.video?.[0]?.id) {
-            throw new Error("VideoScreen record not found for this screen.");
-          }
-          await tx.videoScreen.update({
-            where: { id: existingScreen.video[0].id },
-            data: { ...specificScreenUpdateData },
-          });
-
-          if (Array.isArray(clips)) {
-
-            for (const clip of clips) {
-              if (clip.id) {
-                await tx.videoClips.update({
-                  where: { id: clip.id },
-                  data: {
-                    title: clip.title !== undefined ? clip.title : null,
-                    desc: clip.desc !== undefined ? clip.desc : null,
-                    videoPath: clip.videoPath !== undefined ? clip.videoPath : null,
-                  },
-                });
-              } else {
-                await tx.videoClips.create({
-                  data: {
-                    videoScreenId: existingScreen.video[0].id,
-                    title: clip.title || null,
-                    desc: clip.desc || null,
-                    videoPath: clip.videoPath || null,
-                  },
-                });
-              }
-            }
-          }
+          await handleVideoScreenUpdate(tx, req, existingScreen);
           break;
-
         case ScreenType.SLIDESHOW:
-          if (!existingScreen.slideShow?.[0]?.id) {
-            throw new Error("SlideShowScreen record not found for this screen.");
-          }
-          await tx.slideShowScreen.update({
-            where: { id: existingScreen.slideShow[0].id },
-            data: { ...specificScreenUpdateData },
-          });
-
-          if (Array.isArray(images)) {
-
-            for (const image of images) {
-              if (image.id) {
-                await tx.slideShowImages.update({
-                  where: { id: image.id },
-                  data: {
-                    title: image.title !== undefined ? image.title : null,
-                    desc: image.desc !== undefined ? image.desc : null,
-                    imagePath: image.imagePath !== undefined ? image.imagePath : null,
-                  },
-                });
-              } else {
-                await tx.slideShowImages.create({
-                  data: {
-                    slideShowScreenId: existingScreen.slideShow[0].id,
-                    title: image.title || null,
-                    desc: image.desc || null,
-                    imagePath: image.imagePath || null,
-                  },
-                });
-              }
-            }
-          }
+          await handleSlideShowScreenUpdate(tx, req, existingScreen);
           break;
-
         case ScreenType.DOCUMENT:
-          if (!existingScreen.document?.[0]?.id) {
-            throw new Error("DocumentScreen record not found for this screen.");
-          }
-          await tx.documentScreen.update({
-            where: { id: existingScreen.document[0].id },
-            data: { ...specificScreenUpdateData },
-          });
+          await handleDocumentScreenUpdate(tx, req, existingScreen);
+          break;
+        case ScreenType.ACCORDION:
+          await handleAccordionScreenUpdate(tx, req, existingScreen);
+          break;
+        case ScreenType.SPRINGLIST:
+          await handleSpringListScreenUpdate(tx, req, existingScreen);
+          break;
+        case ScreenType.FLASHCARD:
+          await handleFlashCardScreenUpdate(tx, req, existingScreen);
           break;
 
         case ScreenType.QUIZ:
@@ -419,7 +355,7 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
                 // Create new question
                 const newQuestion = await tx.question.create({
                   data: {
-                    quizScreenId: quizScreenId, 
+                    quizScreenId: quizScreenId,
                     type: questionData.type || QuestionType.TRUE_FALSE,
                     sorting: questionData.sorting || null,
                   },
@@ -446,68 +382,68 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 
 async function updateOrCreateSpecificQuestion(tx: any, questionId: string, questionData: any) {
 
-    switch (questionData.type) {
-        case QuestionType.TRUE_FALSE:
-            await tx.trueFalseQuestion.upsert({ // Use upsert for convenience
-                where: { questionId: questionId },
-                update: {
-                    title: questionData.trueFalseQuestion?.title !== undefined ? questionData.trueFalseQuestion.title : undefined,
-                    isCorrect: questionData.trueFalseQuestion?.isCorrect !== undefined ? questionData.trueFalseQuestion.isCorrect : undefined,
-                },
-                create: {
-                    questionId: questionId,
-                    title: questionData.trueFalseQuestion?.title || null,
-                    isCorrect: questionData.trueFalseQuestion?.isCorrect ?? false,
-                },
-            });
-            break;
-        case QuestionType.MULTIPLE_CHOICE:
-            await tx.multipleChoiceQuestion.upsert({
-                where: { questionId: questionId },
-                update: {
-                    title: questionData.multipleChoiceQuestion?.title !== undefined ? questionData.multipleChoiceQuestion.title : undefined,
-                    options: questionData.multipleChoiceQuestion?.options !== undefined ? questionData.multipleChoiceQuestion.options : undefined,
-                },
-                create: {
-                    questionId: questionId,
-                    title: questionData.multipleChoiceQuestion?.title || null,
-                    options: questionData.multipleChoiceQuestion?.options || [], // Ensure options is a valid JSON array
-                },
-            });
-            break;
-        case QuestionType.IMAGE_CHOICE:
-            await tx.imageChoiceQuestion.upsert({
-                where: { questionId: questionId },
-                update: {
-                    title: questionData.imageChoiceQuestion?.title !== undefined ? questionData.imageChoiceQuestion.title : undefined,
-                    options: questionData.imageChoiceQuestion?.options !== undefined ? questionData.imageChoiceQuestion.options : undefined,
-                },
-                create: {
-                    questionId: questionId,
-                    title: questionData.imageChoiceQuestion?.title || null,
-                    options: questionData.imageChoiceQuestion?.options || [], // Ensure options is a valid JSON array
-                },
-            });
-            break;
-        case QuestionType.FILL_IN_THE_BLANK:
-            await tx.fillInTheBlankQuestion.upsert({
-                where: { questionId: questionId },
-                update: {
-                    title: questionData.fillInTheBlankQuestion?.title !== undefined ? questionData.fillInTheBlankQuestion.title : undefined,
-                    correctAnswer: questionData.fillInTheBlankQuestion?.correctAnswer !== undefined ? questionData.fillInTheBlankQuestion.correctAnswer : undefined,
-                },
-                create: {
-                    questionId: questionId,
-                    title: questionData.fillInTheBlankQuestion?.title || null,
-                    correctAnswer: questionData.fillInTheBlankQuestion?.correctAnswer || "",
-                },
-            });
-            break;
-        default:
-            // Optionally handle unsupported question types or log an error
-            console.warn(`Unsupported question type: ${questionData.type} for question ID: ${questionId}`);
-            break;
-    }
+  switch (questionData.type) {
+    case QuestionType.TRUE_FALSE:
+      await tx.trueFalseQuestion.upsert({ // Use upsert for convenience
+        where: { questionId: questionId },
+        update: {
+          title: questionData.trueFalseQuestion?.title !== undefined ? questionData.trueFalseQuestion.title : undefined,
+          isCorrect: questionData.trueFalseQuestion?.isCorrect !== undefined ? questionData.trueFalseQuestion.isCorrect : undefined,
+        },
+        create: {
+          questionId: questionId,
+          title: questionData.trueFalseQuestion?.title || null,
+          isCorrect: questionData.trueFalseQuestion?.isCorrect ?? false,
+        },
+      });
+      break;
+    case QuestionType.MULTIPLE_CHOICE:
+      await tx.multipleChoiceQuestion.upsert({
+        where: { questionId: questionId },
+        update: {
+          title: questionData.multipleChoiceQuestion?.title !== undefined ? questionData.multipleChoiceQuestion.title : undefined,
+          options: questionData.multipleChoiceQuestion?.options !== undefined ? questionData.multipleChoiceQuestion.options : undefined,
+        },
+        create: {
+          questionId: questionId,
+          title: questionData.multipleChoiceQuestion?.title || null,
+          options: questionData.multipleChoiceQuestion?.options || [], // Ensure options is a valid JSON array
+        },
+      });
+      break;
+    case QuestionType.IMAGE_CHOICE:
+      await tx.imageChoiceQuestion.upsert({
+        where: { questionId: questionId },
+        update: {
+          title: questionData.imageChoiceQuestion?.title !== undefined ? questionData.imageChoiceQuestion.title : undefined,
+          options: questionData.imageChoiceQuestion?.options !== undefined ? questionData.imageChoiceQuestion.options : undefined,
+        },
+        create: {
+          questionId: questionId,
+          title: questionData.imageChoiceQuestion?.title || null,
+          options: questionData.imageChoiceQuestion?.options || [], // Ensure options is a valid JSON array
+        },
+      });
+      break;
+    case QuestionType.FILL_IN_THE_BLANK:
+      await tx.fillInTheBlankQuestion.upsert({
+        where: { questionId: questionId },
+        update: {
+          title: questionData.fillInTheBlankQuestion?.title !== undefined ? questionData.fillInTheBlankQuestion.title : undefined,
+          correctAnswer: questionData.fillInTheBlankQuestion?.correctAnswer !== undefined ? questionData.fillInTheBlankQuestion.correctAnswer : undefined,
+        },
+        create: {
+          questionId: questionId,
+          title: questionData.fillInTheBlankQuestion?.title || null,
+          correctAnswer: questionData.fillInTheBlankQuestion?.correctAnswer || "",
+        },
+      });
+      break;
+    default:
+      // Optionally handle unsupported question types or log an error
+      console.warn(`Unsupported question type: ${questionData.type} for question ID: ${questionId}`);
+      break;
+  }
 }
 
 /**

@@ -1,0 +1,346 @@
+import { PrismaClient, ScreenType, QuestionType, Prisma } from "../../generated/prisma"; // Import Prisma from the generated client
+import { Request } from 'express';
+
+// Correctly define PrismaTransactionClient using Prisma.TransactionClient
+type PrismaTransactionClient = Prisma.TransactionClient;
+
+const getSpecificScreenUpdateData = (req: Request) => {
+  const { title, desc } = req.body;
+  return {
+    title: title !== undefined ? title : undefined,
+    desc: desc !== undefined ? desc : undefined,
+  };
+};
+
+export const handleCoverScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+  const { learningHours, learningMinutes, imageUrl } = req.body;
+  const uploadedFiles = req.files as Express.Multer.File[];
+  let newImageUrl: string | undefined;
+
+  if (uploadedFiles && uploadedFiles.length > 0) {
+    newImageUrl = uploadedFiles[0].filename;
+  } else {
+    newImageUrl = imageUrl;
+  }
+
+  if (!existingScreen.cover?.[0]?.id) {
+    throw new Error("CoverScreen record not found for this screen.");
+  }
+
+  await tx.coverScreen.update({
+    where: { id: existingScreen.cover[0].id },
+    data: {
+      ...getSpecificScreenUpdateData(req),
+      learningHours: Number(learningHours) ? Number(learningHours) : undefined,
+      learningMinutes: Number(learningMinutes) ? Number(learningMinutes) : undefined,
+      imageUrl: newImageUrl ? newImageUrl : undefined,
+    },
+  });
+};
+
+export const handleBlankScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    if (!existingScreen.blank?.[0]?.id) {
+        throw new Error("BlankScreen record not found for this screen.");
+    }
+    await tx.blankScreen.update({
+        where: { id: existingScreen.blank[0].id },
+        data: getSpecificScreenUpdateData(req),
+    });
+};
+
+export const handleVideoScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    const { clips } = req.body;
+    if (!existingScreen.video?.[0]?.id) {
+        throw new Error("VideoScreen record not found for this screen.");
+    }
+
+    await tx.videoScreen.update({
+        where: { id: existingScreen.video[0].id },
+        data: { ...getSpecificScreenUpdateData(req) },
+    });
+
+    const parsedClips = JSON.parse(clips);
+    if (!Array.isArray(parsedClips)) return;
+
+    const existingClipIds = existingScreen.video[0].clips.map((clip: any) => clip.id);
+    const incomingClipIds = parsedClips.filter((clip: any) => clip.id).map((clip: any) => clip.id);
+    const clipsToDelete = existingClipIds.filter((id: string) => !incomingClipIds.includes(id));
+
+    if (clipsToDelete.length > 0) {
+        await tx.videoClips.deleteMany({
+            where: { id: { in: clipsToDelete } },
+        });
+    }
+
+    for (const clip of parsedClips) {
+        if (clip.id) {
+            await tx.videoClips.update({
+                where: { id: clip.id },
+                data: {
+                    title: clip.title,
+                    desc: clip.desc,
+                    videoPath: clip.videoPath,
+                },
+            });
+        } else {
+            await tx.videoClips.create({
+                data: {
+                    videoScreenId: existingScreen.video[0].id,
+                    title: clip.title,
+                    desc: clip.desc,
+                    videoPath: clip.videoPath,
+                },
+            });
+        }
+    }
+};
+
+export const handleSlideShowScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    const { images } = req.body;
+    if (!existingScreen.slideShow?.[0]?.id) {
+        throw new Error("SlideShowScreen record not found for this screen.");
+    }
+    await tx.slideShowScreen.update({
+        where: { id: existingScreen.slideShow[0].id },
+        data: { ...getSpecificScreenUpdateData(req) },
+    });
+
+    const parsedImages = JSON.parse(images);
+    if (!Array.isArray(parsedImages)) return;
+
+    const imageMap: { [key: string]: string } = {};
+    if (Array.isArray(req.files)) {
+        for (const file of req.files) {
+            const fieldNameParts = file.fieldname.split('_');
+            if (fieldNameParts.length === 2 && fieldNameParts[0] === 'imageFile') {
+                imageMap[fieldNameParts[1]] = file.filename;
+            }
+        }
+    }
+
+    const existingImageIds = existingScreen.slideShow[0].images.map((img: any) => img.id);
+    const incomingImageIds = parsedImages.filter((img: any) => img.id).map((img: any) => img.id);
+    const imagesToDelete = existingImageIds.filter((id: string) => !incomingImageIds.includes(id));
+
+    if (imagesToDelete.length > 0) {
+        await tx.slideShowImages.deleteMany({
+            where: { id: { in: imagesToDelete } },
+        });
+    }
+
+    for (const image of parsedImages) {
+        const uploadedFileName = imageMap[image.id] || null;
+        if (image.id) {
+            await tx.slideShowImages.update({
+                where: { id: image.id },
+                data: {
+                    title: image.title,
+                    desc: image.desc,
+                    imagePath: uploadedFileName || image.imagePath,
+                },
+            });
+        } else {
+            await tx.slideShowImages.create({
+                data: {
+                    slideShowScreenId: existingScreen.slideShow[0].id,
+                    title: image.title,
+                    desc: image.desc,
+                    imagePath: uploadedFileName,
+                },
+            });
+        }
+    }
+};
+
+export const handleDocumentScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    if (!existingScreen.document?.[0]?.id) {
+        throw new Error("DocumentScreen record not found for this screen.");
+    }
+    await tx.documentScreen.update({
+        where: { id: existingScreen.document[0].id },
+        data: { ...getSpecificScreenUpdateData(req) },
+    });
+};
+
+export const handleAccordionScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    const { accordionItems } = req.body;
+    if (!existingScreen.accordion?.[0]?.id) {
+        throw new Error("AccordionScreen record not found for this screen.");
+    }
+
+    await tx.accordionScreen.update({
+        where: { id: existingScreen.accordion[0].id },
+        data: { ...getSpecificScreenUpdateData(req) },
+    });
+
+    const parsedItems = JSON.parse(accordionItems);
+    if (!Array.isArray(parsedItems)) return;
+
+    const existingItemIds = existingScreen.accordion[0].items.map((item: any) => item.id);
+    const incomingItemIds = parsedItems.filter((item: any) => item.id).map((item: any) => item.id);
+    const itemsToDelete = existingItemIds.filter((id: string) => !incomingItemIds.includes(id));
+
+    if (itemsToDelete.length > 0) {
+        await tx.accordionItem.deleteMany({
+            where: { id: { in: itemsToDelete } },
+        });
+    }
+
+    for (const item of parsedItems) {
+        if (item.id) {
+            await tx.accordionItem.update({
+                where: { id: item.id },
+                data: { title: item.title, desc: item.desc },
+            });
+        } else {
+            await tx.accordionItem.create({
+                data: {
+                    accordionScreenId: existingScreen.accordion[0].id,
+                    title: item.title,
+                    desc: item.desc,
+                },
+            });
+        }
+    }
+};
+
+export const handleSpringListScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    const { springListItems } = req.body;
+    if (!existingScreen.springList?.[0]?.id) {
+        throw new Error("SpringListScreen record not found for this screen.");
+    }
+
+    await tx.springListScreen.update({
+        where: { id: existingScreen.springList[0].id },
+        data: { ...getSpecificScreenUpdateData(req) },
+    });
+
+    const parsedItems = JSON.parse(springListItems);
+    if (!Array.isArray(parsedItems)) return;
+
+    const existingItemIds = existingScreen.springList[0].items.map((item: any) => item.id);
+    const incomingItemIds = parsedItems.filter((item: any) => item.id).map((item: any) => item.id);
+    const itemsToDelete = existingItemIds.filter((id: string) => !incomingItemIds.includes(id));
+
+    if (itemsToDelete.length > 0) {
+        await tx.springListItem.deleteMany({
+            where: { id: { in: itemsToDelete } },
+        });
+    }
+
+    for (const item of parsedItems) {
+        if (item.id) {
+            await tx.springListItem.update({
+                where: { id: item.id },
+                data: { title: item.title, desc: item.desc },
+            });
+        } else {
+            await tx.springListItem.create({
+                data: {
+                    springListScreenId: existingScreen.springList[0].id,
+                    title: item.title,
+                    desc: item.desc,
+                },
+            });
+        }
+    }
+};
+
+export const handleFlashCardScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    const { flashCardItems } = req.body;
+    if (!existingScreen.flashCard?.[0]?.id) {
+        throw new Error("FlashCardScreen record not found for this screen.");
+    }
+    await tx.flashCardScreen.update({
+        where: { id: existingScreen.flashCard[0].id },
+        data: { ...getSpecificScreenUpdateData(req) },
+    });
+
+    const parsedItems = JSON.parse(flashCardItems);
+    if (!Array.isArray(parsedItems)) return;
+
+    const fileMap: { [key: string]: string } = {};
+    if (Array.isArray(req.files)) {
+        for (const file of req.files) {
+            const fieldNameParts = file.fieldname.split('_');
+            if (fieldNameParts.length === 2 && fieldNameParts[0] === 'imageFile') {
+                fileMap[fieldNameParts[1]] = file.filename;
+            }
+        }
+    }
+    
+    const existingItemIds = existingScreen.flashCard[0].items.map((item: any) => item.id);
+    const incomingItemIds = parsedItems.filter((item: any) => item.id).map((item: any) => item.id);
+    const itemsToDelete = existingItemIds.filter((id: string) => !incomingItemIds.includes(id));
+
+    if (itemsToDelete.length > 0) {
+        await tx.flashCardItem.deleteMany({
+            where: { id: { in: itemsToDelete } },
+        });
+    }
+
+    for (const item of parsedItems) {
+        const uploadedFileName = fileMap[item.id] || null;
+        if (item.id) {
+            await tx.flashCardItem.update({
+                where: { id: item.id },
+                data: {
+                    title: item.title,
+                    desc: item.desc,
+                    content: item.content,
+                    imagePath: uploadedFileName || item.imagePath,
+                },
+            });
+        } else {
+            await tx.flashCardItem.create({
+                data: {
+                    flashCardScreenId: existingScreen.flashCard[0].id,
+                    title: item.title,
+                    desc: item.desc,
+                    content: item.content,
+                    imagePath: uploadedFileName,
+                },
+            });
+        }
+    }
+};
+
+export const handleQuizScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    const { questions } = req.body;
+    if (!existingScreen.questions || existingScreen.questions.length === 0) {
+        throw new Error("QuizScreen record not found for this screen.");
+    }
+
+    const targetQuizScreen = existingScreen.questions[0];
+    const quizScreenId = targetQuizScreen.id;
+
+    await tx.quizScreen.update({
+        where: { id: quizScreenId },
+        data: getSpecificScreenUpdateData(req),
+    });
+
+    if (Array.isArray(questions)) {
+        for (const questionData of questions) {
+            let question;
+            if (questionData.id) {
+                question = await tx.question.update({
+                    where: { id: questionData.id },
+                    data: {
+                        type: questionData.type,
+                        sorting: questionData.sorting,
+                    },
+                });
+            } else {
+                question = await tx.question.create({
+                    data: {
+                        quizScreenId: quizScreenId,
+                        type: questionData.type || QuestionType.TRUE_FALSE,
+                        sorting: questionData.sorting,
+                    },
+                });
+            }
+            // You will need a helper for this part too, if the logic is complex
+            // await updateOrCreateSpecificQuestion(tx, question.id, questionData);
+        }
+    }
+};

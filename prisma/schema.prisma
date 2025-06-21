@@ -84,6 +84,9 @@ model Screen {
   video     VideoScreen[]
   slideShow SlideShowScreen[]
   document  DocumentScreen[]
+  accordion AccordionScreen[]
+  springList SpringListScreen[]
+  flashCard FlashCardScreen[]
   questions QuizScreen[]
 }
 
@@ -153,6 +156,73 @@ model SlideShowImages {
   updatedAt           DateTime        @updatedAt
   slideShowScreen     SlideShowScreen @relation(fields: [slideShowScreenId], references: [id])
 }
+
+model AccordionScreen {
+  id                  Int             @id @default(autoincrement())
+  screenId            String
+  title               String?
+  desc                String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  screen              Screen          @relation(fields: [screenId], references: [id])
+  items               AccordionItem[]
+}
+
+model AccordionItem{
+  id                Int             @id @default(autoincrement())
+  accordionScreenId Int
+  title             String?         
+  desc              String?        
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  accordionScreen   AccordionScreen @relation(fields: [accordionScreenId], references: [id])
+}
+
+model SpringListScreen {
+  id                  Int             @id @default(autoincrement())
+  screenId            String
+  title               String?
+  desc                String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  screen              Screen          @relation(fields: [screenId], references: [id])
+  items               SpringListItem[]
+}
+
+model SpringListItem{
+  id                Int             @id @default(autoincrement())
+  springListScreenId Int
+  title             String?         
+  desc              String?        
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  springListScreen  SpringListScreen @relation(fields: [springListScreenId], references: [id])
+}
+
+model FlashCardScreen {
+  id                  Int             @id @default(autoincrement())
+  screenId            String
+  title               String?
+  desc                String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  screen              Screen          @relation(fields: [screenId], references: [id])
+  items               FlashCardItem[]
+}
+
+model FlashCardItem{
+  id                Int             @id @default(autoincrement())
+  flashCardScreenId Int
+  title             String?         
+  desc              String?
+  content           String?
+  imagePath         String?       
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  flashCardScreen  FlashCardScreen @relation(fields: [flashCardScreenId], references: [id])
+}
+
+
 
 model DocumentScreen {
   id        Int       @id @default(autoincrement())
@@ -260,6 +330,9 @@ enum ScreenType {
   VIDEO
   SLIDESHOW
   DOCUMENT
+  ACCORDION
+  SPRINGLIST
+  FLASHCARD
   QUIZ
 }
 

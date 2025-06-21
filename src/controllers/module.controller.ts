@@ -43,6 +43,9 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
             video: { include: { clips: true } },
             slideShow: { include: { images: true } },
             document: true,
+            accordion: {include: {items: true}},
+            springList: {include: {items: true}},
+            flashCard: {include: {items: true}},
             questions: { // This refers to QuizScreen[] in Screen model
               include: {
                 questions: { // This refers to Question[] in QuizScreen model
@@ -119,6 +122,15 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
             break;
           case "DOCUMENT":
             newScreen.document = screen.document;
+            break;
+          case "ACCORDION":
+            newScreen.accordion = screen.accordion;
+            break;
+          case "SPRINGLIST":
+            newScreen.springList = screen.springList;
+            break;
+          case "FLASHCARD":
+            newScreen.flashCard = screen.flashCard;
             break;
           case "QUIZ":
             newScreen.questions = screen.questions; // Keep the quiz structure
@@ -222,6 +234,9 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
               video: { include: { clips: true } },
               slideShow: { include: { images: true } },
               document: true,
+              accordion: {include: {items: true}},
+              springList: {include: {items: true}},
+              flashCard: {include: {items: true}},
               questions: { // This refers to QuizScreen[] in Screen model
                 include: {
                   questions: { // This refers to Question[] in QuizScreen model
@@ -271,6 +286,15 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
               break;
             case "DOCUMENT":
               newScreen.document = screen.document;
+              break;
+            case "ACCORDION":
+              newScreen.accordion = screen.accordion;
+              break;
+            case "SPRINGLIST":
+              newScreen.springList = screen.springList;
+              break;
+            case "FLASHCARD":
+              newScreen.flashCard = screen.flashCard;
               break;
             case "QUIZ":
               newScreen.questions = screen.questions;
