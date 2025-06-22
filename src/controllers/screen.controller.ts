@@ -2,7 +2,7 @@ import e, { Request, Response } from "express";
 import { PrismaClient, ScreenType, QuestionType } from "../../generated/prisma";
 import { catchAsyncErrors } from "../utils/catchAsyncErrors";
 import { sendPaginatedResponse } from "../utils/paginationResponse";
-import { handleAccordionScreenUpdate, handleBlankScreenUpdate, handleCoverScreenUpdate, handleDocumentScreenUpdate, handleFlashCardScreenUpdate, handleSlideShowScreenUpdate, handleSpringListScreenUpdate, handleVideoScreenUpdate } from "../utils/screenUpdateHelper";
+import { handleAccordionScreenUpdate, handleBlankScreenUpdate, handleCoverScreenUpdate, handleDocumentScreenUpdate, handleFlashCardScreenUpdate, handleSlideShowScreenUpdate, handleSpringListScreenUpdate, handleVideoScreenUpdate, handleVocLessonListScreenUpdate, handleVocLessonPhotoScreenUpdate } from "../utils/screenUpdateHelper";
 
 const prisma = new PrismaClient();
 
@@ -95,8 +95,24 @@ const createScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 
         case ScreenType.FLASHCARD:
           await tx.flashCardScreen.create({
+            data: specificScreenData,
+          });
+          break;
+
+        case ScreenType.VOCLESSONPHOTO:
+          await tx.vocLessonPhoto.create({
             data: {
-              ...specificScreenData,
+              screenId: screen.id,
+              title: title || null,
+            },
+          });
+          break;
+        
+        case ScreenType.VOCLESSONLIST:
+          await tx.vocLessonList.create({
+            data: {
+              screenId: screen.id,
+              title: title || null,
             },
           });
           break;
@@ -156,6 +172,8 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
         accordion: { include: { items: true } },
         springList: { include: { items: true } },
         flashCard: { include: { items: true } },
+        vocLessonPhoto: { include: { items: true } },
+        vocLessonList: { include: { items: true } },
         questions: { // This refers to QuizScreen[] in Screen model
           include: {
             questions: { // This refers to Question[] in QuizScreen model
@@ -205,6 +223,10 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
         newScreen.springList = processedScreen.springList;
       case "FLASHCARD":
         newScreen.flashCard = processedScreen.flashCard;
+      case "VOCLESSONPHOTO":
+        newScreen.vocLessonPhoto = processedScreen.vocLessonPhoto;
+      case "VOCLESSONLIST":
+        newScreen.vocLessonList = processedScreen.vocLessonList;
       case "QUIZ":
         newScreen.questions = processedScreen.questions;
         break;
@@ -251,6 +273,8 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
           accordion: { include: { items: true } },
           springList: { include: { items: true } },
           flashCard: { include: { items: true } },
+          vocLessonPhoto: { include: { items: true } },
+          vocLessonList: { include: { items: true } },
           questions: { // This refers to QuizScreen[] in Screen model
             include: {
               questions: { // This refers to Question[] in QuizScreen model
@@ -318,7 +342,12 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
         case ScreenType.FLASHCARD:
           await handleFlashCardScreenUpdate(tx, req, existingScreen);
           break;
-
+        case ScreenType.VOCLESSONPHOTO:
+          await handleVocLessonPhotoScreenUpdate(tx, req, existingScreen);
+          break;
+        case ScreenType.VOCLESSONLIST:
+          await handleVocLessonListScreenUpdate(tx, req, existingScreen);
+          break;
         case ScreenType.QUIZ:
           const { questions } = req.body;
           // Ensure there's at least one QuizScreen associated with this Screen

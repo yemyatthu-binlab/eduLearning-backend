@@ -46,6 +46,8 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
             accordion: {include: {items: true}},
             springList: {include: {items: true}},
             flashCard: {include: {items: true}},
+            vocLessonPhoto: {include: {items: true}},
+            vocLessonList: {include: {items: true}},
             questions: { // This refers to QuizScreen[] in Screen model
               include: {
                 questions: { // This refers to Question[] in QuizScreen model
@@ -132,6 +134,12 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
           case "FLASHCARD":
             newScreen.flashCard = screen.flashCard;
             break;
+          case "VOCLESSONPHOTO":
+            newScreen.vocLessonPhoto = screen.vocLessonPhoto;
+            break;
+          case "VOCLESSONLIST":
+            newScreen.vocLessonList = screen.vocLessonList;
+            break;
           case "QUIZ":
             newScreen.questions = screen.questions; // Keep the quiz structure
             break;
@@ -173,21 +181,42 @@ const updateModule = catchAsyncErrors(async (req: Request, res: Response) => {
 /**
  * Delete module
  */
+// backend/controllers/moduleController.ts (or wherever your deleteModule is)
+
 const deleteModule = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const existing = await prisma.module.findUnique({ where: { id: id } });
-    if (!existing) {
+
+    const existingModule = await prisma.module.findUnique({
+      where: { id: id },
+      include: {
+        screens: true,
+      },
+    });
+
+    if (!existingModule) {
       return res.status(404).json({ success: false, message: "Module not found." });
     }
-    await prisma.module.delete({ where: { id: id } });
+
+    await prisma.screen.deleteMany({
+      where: {
+        moduleId: id,
+      },
+    });    
+
+    await prisma.module.delete({
+      where: { id: id },
+    });
+
     return res.status(200).json({ success: true, message: "Module deleted successfully." });
-  } catch (error) {
+  } catch (error: any) { // Catch any specific Prisma errors if needed
+    if (error.code === 'P2003') { // Foreign key constraint violation
+        return res.status(400).json({ success: false, message: "Cannot delete module with associated data. Please delete screens first." });
+    }
     console.error("Delete Module Error:", error);
     return res.status(500).json({ success: false, message: "Internal server error." });
   }
 });
-
 /**
  * List modules with pagination
  */
@@ -237,6 +266,8 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
               accordion: {include: {items: true}},
               springList: {include: {items: true}},
               flashCard: {include: {items: true}},
+              vocLessonPhoto: {include: {items: true}},
+              vocLessonList: {include: {items: true}},
               questions: { // This refers to QuizScreen[] in Screen model
                 include: {
                   questions: { // This refers to Question[] in QuizScreen model
@@ -295,6 +326,12 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
               break;
             case "FLASHCARD":
               newScreen.flashCard = screen.flashCard;
+              break;
+            case "VOCLESSONPHOTO":
+              newScreen.vocLessonPhoto = screen.vocLessonPhoto;
+              break;
+            case "VOCLESSONLIST":
+              newScreen.vocLessonList = screen.vocLessonList;
               break;
             case "QUIZ":
               newScreen.questions = screen.questions;

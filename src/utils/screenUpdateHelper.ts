@@ -305,6 +305,112 @@ export const handleFlashCardScreenUpdate = async (tx: PrismaTransactionClient, r
     }
 };
 
+
+export const handleVocLessonPhotoScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    const { vocLessonPhotoItems } = req.body;
+    if (!existingScreen.vocLessonPhoto?.[0]?.id) {
+        throw new Error("Voc Lesson Screen record not found for this screen.");
+    }
+    await tx.vocLessonPhoto.update({
+        where: { id: existingScreen.vocLessonPhoto[0].id },
+        data: { ...getSpecificScreenUpdateData(req) },
+    });
+
+    const parsedItems = JSON.parse(vocLessonPhotoItems);
+    if (!Array.isArray(parsedItems)) return;
+
+    const fileMap: { [key: string]: string } = {};
+    if (Array.isArray(req.files)) {
+        for (const file of req.files) {
+            const fieldNameParts = file.fieldname.split('_');
+            if (fieldNameParts.length === 2 && fieldNameParts[0] === 'imageFile') {
+                fileMap[fieldNameParts[1]] = file.filename;
+            }
+        }
+    }
+    
+    const existingItemIds = existingScreen.vocLessonPhoto[0].items.map((item: any) => item.id);
+    const incomingItemIds = parsedItems.filter((item: any) => item.id).map((item: any) => item.id);
+    const itemsToDelete = existingItemIds.filter((id: string) => !incomingItemIds.includes(id));
+
+    if (itemsToDelete.length > 0) {
+        await tx.vocLessonPhotoItem.deleteMany({
+            where: { id: { in: itemsToDelete } },
+        });
+    }
+
+    for (const item of parsedItems) {
+        const uploadedFileName = fileMap[item.id] || null;
+        if (item.id) {
+            await tx.vocLessonPhotoItem.update({
+                where: { id: item.id },
+                data: {
+                    english: item.english,
+                    transliteration: item.transliteration,
+                    myanmar: item.myanmar,
+                    imagePath: uploadedFileName || item.imagePath,
+                },
+            });
+        } else {
+            await tx.vocLessonPhotoItem.create({
+                data: {
+                    vocLessonPhotoId: existingScreen.vocLessonPhoto[0].id,
+                    english: item.english,
+                    transliteration: item.transliteration,
+                    myanmar: item.myanmar,
+                    imagePath: uploadedFileName,
+                },
+            });
+        }
+    }
+};
+
+export const handleVocLessonListScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    const { vocLessonListItems } = req.body;
+    if (!existingScreen.vocLessonList?.[0]?.id) {
+        throw new Error("Voc Lesson Screen record not found for this screen.");
+    }
+    await tx.vocLessonList.update({
+        where: { id: existingScreen.vocLessonList[0].id },
+        data: { ...getSpecificScreenUpdateData(req) },
+    });
+
+    const parsedItems = JSON.parse(vocLessonListItems);
+    if (!Array.isArray(parsedItems)) return;
+    
+    const existingItemIds = existingScreen.vocLessonList[0].items.map((item: any) => item.id);
+    const incomingItemIds = parsedItems.filter((item: any) => item.id).map((item: any) => item.id);
+    const itemsToDelete = existingItemIds.filter((id: string) => !incomingItemIds.includes(id));
+
+    if (itemsToDelete.length > 0) {
+        await tx.vocLessonListItem.deleteMany({
+            where: { id: { in: itemsToDelete } },
+        });
+    }
+
+    for (const item of parsedItems) {
+        if (item.id) {
+            await tx.vocLessonListItem.update({
+                where: { id: item.id },
+                data: {
+                    english: item.english,
+                    transliteration: item.transliteration,
+                    myanmar: item.myanmar,
+                },
+            });
+        } else {
+            await tx.vocLessonListItem.create({
+                data: {
+                    vocLessonListId: existingScreen.vocLessonList[0].id,
+                    english: item.english,
+                    transliteration: item.transliteration,
+                    myanmar: item.myanmar,
+                },
+            });
+        }
+    }
+};
+
 export const handleQuizScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
     const { questions } = req.body;
     if (!existingScreen.questions || existingScreen.questions.length === 0) {
