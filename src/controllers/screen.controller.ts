@@ -476,7 +476,7 @@ async function updateOrCreateSpecificQuestion(tx: any, questionId: string, quest
 }
 
 /**
- * Delete module
+ * Delete Screen
  */
 const deleteScreen = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
@@ -488,13 +488,13 @@ const deleteScreen = catchAsyncErrors(async (req: Request, res: Response) => {
     }
 
     // Delete related records based on the type of screen
-    await prisma.coverScreen.deleteMany({ where: { screenId: id } });
-    await prisma.blankScreen.deleteMany({ where: { screenId: id } });
-    await prisma.videoClips.deleteMany({ where: { videoScreen: { screenId: id } } });
-    await prisma.videoScreen.deleteMany({ where: { screenId: id } });
-    await prisma.slideShowImages.deleteMany({ where: { slideShowScreen: { screenId: id } } });
-    await prisma.slideShowScreen.deleteMany({ where: { screenId: id } });
-    await prisma.documentScreen.deleteMany({ where: { screenId: id } });
+    // await prisma.coverScreen.deleteMany({ where: { screenId: id } });
+    // await prisma.blankScreen.deleteMany({ where: { screenId: id } });
+    // await prisma.videoClips.deleteMany({ where: { videoScreen: { screenId: id } } });
+    // await prisma.videoScreen.deleteMany({ where: { screenId: id } });
+    // await prisma.slideShowImages.deleteMany({ where: { slideShowScreen: { screenId: id } } });
+    // await prisma.slideShowScreen.deleteMany({ where: { screenId: id } });
+    // await prisma.documentScreen.deleteMany({ where: { screenId: id } });
 
     // Delete the screen itself
     await prisma.screen.delete({ where: { id: id } });

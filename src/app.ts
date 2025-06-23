@@ -39,7 +39,7 @@ app
   .use(cookieParser())
   .use(cors(corsOptions))
   .use(helmet())
-  .use(limiter);
+  // .use(limiter);
 
 app.use(routes);
 
