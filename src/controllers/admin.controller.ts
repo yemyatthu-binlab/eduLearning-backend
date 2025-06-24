@@ -31,6 +31,7 @@ const getAllAdmins = catchAsyncErrors(async (req: Request, res: Response) => {
           name: true,
           email: true,
           role: true,
+          status: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -54,4 +55,87 @@ const getAllAdmins = catchAsyncErrors(async (req: Request, res: Response) => {
   }
 });
 
-export { getAllAdmins };
+const deleteAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
+  const { id } = req.params;
+  if (!id || isNaN(parseInt(id))) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid admin ID format. Must be a number.",
+    });
+  }
+
+  const adminId = parseInt(id);
+
+  try {
+    const existingAdmin = await prisma.adminUser.findUnique({
+      where: { id: adminId },
+    });
+
+    if (!existingAdmin) {
+      return res.status(404).json({
+        success: false,
+        message: "Admin user not found",
+      });
+    }
+
+    // await prisma.course.deleteMany({
+    //   where: { adminUserId: adminId },
+    // });
+
+    // await prisma.adminUser.delete({
+    //   where: { id: adminId },
+    // });
+
+    await prisma.$transaction([
+      prisma.course.deleteMany({ where: { adminUserId: adminId } }),
+      prisma.adminUser.delete({ where: { id: adminId } }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Admin deleted successfully",
+      data: { id: adminId },
+    });
+  } catch (error) {
+    console.error("Delete Admin Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete admin",
+      error: error instanceof Error ? error.message : "Something went wrong",
+    });
+  }
+});
+const toggleAdminStatus = catchAsyncErrors(
+  async (req: Request, res: Response) => {
+    const { adminId } = req.params;
+    const { status } = req.body;
+
+    if (!adminId || isNaN(parseInt(adminId))) {
+      return res.status(400).json({ message: "Invalid admin ID" });
+    }
+
+    const admin = await prisma.adminUser.findUnique({
+      where: { id: parseInt(adminId) },
+    });
+
+    if (!admin) {
+      return res.status(404).json({ message: "Admin not found" });
+    }
+
+    const updatedAdmin = await prisma.adminUser.update({
+      where: { id: parseInt(adminId) },
+      data: { status },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Admin status updated",
+      data: {
+        id: updatedAdmin.id,
+        status: updatedAdmin.status,
+      },
+    });
+  }
+);
+
+export { getAllAdmins, deleteAdmin, toggleAdminStatus };

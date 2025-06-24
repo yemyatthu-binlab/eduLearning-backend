@@ -17,6 +17,7 @@ model AdminUser {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   courses   Course[]
+  status    Status   @default(ACTIVE)
 }
 
 model User {

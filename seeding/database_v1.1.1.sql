@@ -1,13 +1,13 @@
 -- Insert Admin Users
 INSERT INTO "AdminUser" (
-  "email", "password", "name", "role", "createdAt", "updatedAt"
+  "email", "password", "name", "role", "status", "createdAt", "updatedAt"
 )
 VALUES 
-('admin1@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Alice Admin', 'ADMIN', NOW(), NOW()),
-('admin2@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Bob', 'CREATOR', NOW(), NOW()),
-('admin3@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Charlie', 'CREATOR', NOW(), NOW()),
-('admin4@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Dana', 'CREATOR', NOW(), NOW()),
-('admin5@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Evan', 'CREATOR', NOW(), NOW());
+('admin1@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Alice Admin', 'ADMIN', 'ACTIVE', NOW(), NOW()),
+('admin2@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Bob', 'CREATOR', 'ACTIVE', NOW(), NOW()),
+('admin3@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Charlie', 'CREATOR','ACTIVE', NOW(), NOW()),
+('admin4@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Dana', 'CREATOR', 'ACTIVE', NOW(), NOW()),
+('admin5@example.com', '$2b$10$xScFWryb9.oqqoB18M3R8.DxX.3fg.Cj8d7YHy4mGDUlA4IxaLqDa', 'Evan', 'CREATOR','ACTIVE',  NOW(), NOW());
 
 -- Insert Users
 INSERT INTO "User" (
