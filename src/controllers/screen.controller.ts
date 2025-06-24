@@ -371,7 +371,7 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
               if (questionData.id) {
                 // Update existing question
                 const updatedQuestion = await tx.question.update({
-                  where: { id: questionData.id },
+                  where: { id: questionData.id || '' },
                   data: {
                     type: questionData.type !== undefined ? questionData.type : undefined,
                     sorting: questionData.sorting !== undefined ? questionData.sorting : undefined,
@@ -385,7 +385,7 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
                 const newQuestion = await tx.question.create({
                   data: {
                     quizScreenId: quizScreenId,
-                    type: questionData.type || QuestionType.TRUE_FALSE,
+                    type: questionData.type || '',
                     sorting: questionData.sorting || null,
                   },
                 });
