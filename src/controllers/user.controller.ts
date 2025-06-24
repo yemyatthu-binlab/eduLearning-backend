@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import bcrypt from "bcrypt";
-import { PrismaClient, Role } from "../../generated/prisma";
+import { PrismaClient, Role, Status } from "../../generated/prisma";
 import { catchAsyncErrors } from "../utils/catchAsyncErrors";
 import { sendPaginatedResponse } from "../utils/paginationResponse";
 import excel from "exceljs";
@@ -9,7 +9,15 @@ const prisma = new PrismaClient();
 
 export const getAllUsers = catchAsyncErrors(
   async (req: Request, res: Response) => {
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
+
+    const total = await prisma.user.count();
+
     const users = await prisma.user.findMany({
+      skip,
+      take: limit,
       select: {
         id: true,
         email: true,
@@ -20,6 +28,9 @@ export const getAllUsers = catchAsyncErrors(
             courses: true,
           },
         },
+      },
+      orderBy: {
+        createdAt: "desc",
       },
     });
 
@@ -33,33 +44,59 @@ export const getAllUsers = catchAsyncErrors(
     res.status(200).json({
       success: true,
       data: formattedUsers,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
     });
   }
 );
 
 export const toggleUserStatus = catchAsyncErrors(
   async (req: Request, res: Response) => {
-    const { userId } = req.params;
-    const { status } = req.body;
+    const { userIds, status } = req.body;
 
-    const user = await prisma.user.findUnique({
-      where: { id: parseInt(userId) },
-    });
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
+    if (!Array.isArray(userIds)) {
+      return res.status(400).json({ message: "User IDs must be an array" });
+    }
+    if (!status || !Object.values(Status).includes(status)) {
+      return res.status(400).json({ message: "Valid status is required" });
     }
 
-    const updatedUser = await prisma.user.update({
-      where: { id: parseInt(userId) },
-      data: { status },
+    const numericUserIds = userIds
+      .map((id) => parseInt(String(id)))
+      .filter((id) => !isNaN(id));
+
+    if (numericUserIds.length === 0) {
+      return res.status(400).json({ message: "No valid user IDs provided" });
+    }
+
+    const existingUsers = await prisma.user.findMany({
+      where: { id: { in: numericUserIds } },
+      select: { id: true },
     });
+
+    const existingUserIds = existingUsers.map((user) => user.id);
+    const notFoundIds = numericUserIds.filter(
+      (id) => !existingUserIds.includes(id)
+    );
+
+    if (existingUserIds.length > 0) {
+      await prisma.user.updateMany({
+        where: { id: { in: existingUserIds } },
+        data: { status },
+      });
+    }
 
     res.status(200).json({
       success: true,
-      message: "User status updated",
+      message: "Bulk user status update completed",
       data: {
-        id: updatedUser.id,
-        status: updatedUser.status,
+        updatedCount: existingUserIds.length,
+        updatedUserIds: existingUserIds,
+        notFound: notFoundIds,
       },
     });
   }
@@ -210,30 +247,43 @@ export const exportUsersToExcel = catchAsyncErrors(
     res.end();
   }
 );
-
 export const deleteUser = catchAsyncErrors(
   async (req: Request, res: Response) => {
-    const { userId } = req.params;
-
-    if (!userId || isNaN(parseInt(userId))) {
-      return res.status(400).json({ message: "Invalid user ID" });
+    const { userIds } = req.body;
+    if (!Array.isArray(userIds)) {
+      return res.status(400).json({ message: "User IDs must be an array" });
     }
+    const numericUserIds = userIds
+      .map((id) => parseInt(String(id)))
+      .filter((id) => !isNaN(id));
 
-    const user = await prisma.user.findUnique({
-      where: { id: parseInt(userId) },
+    if (numericUserIds.length === 0) {
+      return res.status(400).json({ message: "No valid user IDs provided" });
+    }
+    const existingUsers = await prisma.user.findMany({
+      where: { id: { in: numericUserIds } },
+      select: { id: true },
     });
 
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
+    const existingUserIds = existingUsers.map((user) => user.id);
+    const notFoundIds = numericUserIds.filter(
+      (id) => !existingUserIds.includes(id)
+    );
 
-    await prisma.user.delete({
-      where: { id: parseInt(userId) },
-    });
+    if (existingUserIds.length > 0) {
+      await prisma.user.deleteMany({
+        where: { id: { in: existingUserIds } },
+      });
+    }
 
     res.status(200).json({
       success: true,
-      message: "User deleted successfully",
+      message: "Bulk delete completed",
+      data: {
+        deletedCount: existingUserIds.length,
+        deletedUserIds: existingUserIds,
+        notFound: notFoundIds,
+      },
     });
   }
 );
@@ -241,6 +291,9 @@ export const deleteUser = catchAsyncErrors(
 export const searchUser = catchAsyncErrors(
   async (req: Request, res: Response) => {
     const { query } = req.query;
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 10;
+    const skip = (page - 1) * limit;
 
     if (!query || typeof query !== "string") {
       return res.status(400).json({
@@ -248,6 +301,16 @@ export const searchUser = catchAsyncErrors(
         message: "Search query is required",
       });
     }
+
+    const total = await prisma.user.count({
+      where: {
+        OR: [
+          { username: { contains: query, mode: "insensitive" } },
+          { email: { contains: query, mode: "insensitive" } },
+          { name: { contains: query, mode: "insensitive" } },
+        ],
+      },
+    });
 
     const users = await prisma.user.findMany({
       where: {
@@ -257,6 +320,8 @@ export const searchUser = catchAsyncErrors(
           { name: { contains: query, mode: "insensitive" } },
         ],
       },
+      skip,
+      take: limit,
       select: {
         id: true,
         email: true,
@@ -268,6 +333,9 @@ export const searchUser = catchAsyncErrors(
             courses: true,
           },
         },
+      },
+      orderBy: {
+        createdAt: "asc",
       },
     });
 
@@ -283,6 +351,12 @@ export const searchUser = catchAsyncErrors(
     res.status(200).json({
       success: true,
       data: formattedUsers,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
     });
   }
 );
