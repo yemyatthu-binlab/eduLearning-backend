@@ -21,6 +21,6 @@ router.post(
 router.put("/admin/course/:id", updateCourse);
 router.get("/admin/course/:id", detailCourse);
 router.get("/admin/courses", listCourses);
-router.delete("/admin/module/:id", deleteCourse);
+router.delete("/admin/course/:id", deleteCourse);
 
 export default router;
