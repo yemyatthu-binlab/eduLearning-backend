@@ -68,7 +68,7 @@ model Module {
   type      ModuleType
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
-  course    Course     @relation(fields: [courseId], references: [id])
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
   screens   Screen[]
 }
 
@@ -78,12 +78,17 @@ model Screen {
   type      ScreenType
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
-  module    Module    @relation(fields: [moduleId], references: [id])
+  module    Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   cover     CoverScreen[]
   blank     BlankScreen[]
   video     VideoScreen[]
   slideShow SlideShowScreen[]
   document  DocumentScreen[]
+  accordion AccordionScreen[]
+  springList SpringListScreen[]
+  flashCard FlashCardScreen[]
+  vocLessonPhoto VocLessonPhoto[]
+  vocLessonList VocLessonList[]
   questions QuizScreen[]
 }
 
@@ -97,7 +102,7 @@ model CoverScreen {
   imageUrl        String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
-  screen          Screen    @relation(fields: [screenId], references: [id])
+  screen          Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
 }
 
 model BlankScreen {
@@ -107,7 +112,7 @@ model BlankScreen {
   desc      String?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
-  screen    Screen    @relation(fields: [screenId], references: [id])
+  screen    Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
 }
 
 model VideoScreen {
@@ -117,7 +122,7 @@ model VideoScreen {
   desc      String?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
-  screen    Screen    @relation(fields: [screenId], references: [id])
+  screen    Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
   clips     VideoClips[]
 }
 
@@ -129,7 +134,7 @@ model VideoClips {
   videoPath      String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
-  videoScreen    VideoScreen    @relation(fields: [videoScreenId], references: [id])
+  videoScreen    VideoScreen    @relation(fields: [videoScreenId], references: [id], onDelete: Cascade)
 }
 
 model SlideShowScreen {
@@ -139,7 +144,7 @@ model SlideShowScreen {
   desc      String?
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
-  screen    Screen          @relation(fields: [screenId], references: [id])
+  screen    Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
   images    SlideShowImages[]
 }
 
@@ -151,8 +156,119 @@ model SlideShowImages {
   imagePath           String?
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
-  slideShowScreen     SlideShowScreen @relation(fields: [slideShowScreenId], references: [id])
+  slideShowScreen     SlideShowScreen @relation(fields: [slideShowScreenId], references: [id], onDelete: Cascade)
 }
+
+model AccordionScreen {
+  id                  Int             @id @default(autoincrement())
+  screenId            String
+  title               String?
+  desc                String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  items               AccordionItem[]
+}
+
+model AccordionItem{
+  id                Int             @id @default(autoincrement())
+  accordionScreenId Int
+  title             String?         
+  desc              String?        
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  accordionScreen   AccordionScreen @relation(fields: [accordionScreenId], references: [id], onDelete: Cascade)
+}
+
+model SpringListScreen {
+  id                  Int             @id @default(autoincrement())
+  screenId            String
+  title               String?
+  desc                String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  items               SpringListItem[]
+}
+
+model SpringListItem{
+  id                Int             @id @default(autoincrement())
+  springListScreenId Int
+  title             String?         
+  desc              String?        
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  springListScreen  SpringListScreen @relation(fields: [springListScreenId], references: [id], onDelete: Cascade)
+}
+
+model FlashCardScreen {
+  id                  Int             @id @default(autoincrement())
+  screenId            String
+  title               String?
+  desc                String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  items               FlashCardItem[]
+}
+
+model FlashCardItem{
+  id                Int             @id @default(autoincrement())
+  flashCardScreenId Int
+  title             String?         
+  desc              String?
+  content           String?
+  imagePath         String?       
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  flashCardScreen  FlashCardScreen @relation(fields: [flashCardScreenId], references: [id], onDelete: Cascade)
+}
+
+model VocLessonPhoto{
+  id                  Int @id @default(autoincrement())
+  screenId            String
+  title               String?
+  audioLink           String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  items               VocLessonPhotoItem[]
+}
+
+model VocLessonPhotoItem{
+  id                Int             @id @default(autoincrement())
+  vocLessonPhotoId  Int
+  english           String?
+  transliteration   String?
+  myanmar           String?
+  imagePath         String?       
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  vocLessonPhoto    VocLessonPhoto  @relation(fields: [vocLessonPhotoId], references: [id], onDelete: Cascade)
+}
+
+model VocLessonList{
+  id                  Int @id @default(autoincrement())
+  screenId            String
+  title               String?
+  audioLink           String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  items               VocLessonListItem[]
+}
+
+model VocLessonListItem{
+  id                Int             @id @default(autoincrement())
+  vocLessonListId   Int
+  english           String?
+  transliteration   String?
+  myanmar           String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  vocLessonList     VocLessonList  @relation(fields: [vocLessonListId], references: [id], onDelete: Cascade)
+}
+
 
 model DocumentScreen {
   id        Int       @id @default(autoincrement())
@@ -162,7 +278,7 @@ model DocumentScreen {
   filePath  String?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
-  screen    Screen    @relation(fields: [screenId], references: [id])
+  screen    Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
 }
 
 model QuizScreen {
@@ -172,7 +288,7 @@ model QuizScreen {
   desc      String?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
-  screen    Screen    @relation(fields: [screenId], references: [id])
+  screen    Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
   questions Question[] // Questions belong to the QuizScreen
 }
 
@@ -183,7 +299,7 @@ model Question {
   sorting                 Int?
   createdAt               DateTime                  @default(now())
   updatedAt               DateTime                  @updatedAt
-  quizScreen              QuizScreen                @relation(fields: [quizScreenId], references: [id])
+  quizScreen              QuizScreen                @relation(fields: [quizScreenId], references: [id], onDelete: Cascade)
 
   // One-to-one optional relations to specific question type tables
   trueFalseQuestion       TrueFalseQuestion?
@@ -199,7 +315,7 @@ model TrueFalseQuestion {
   isCorrect  Boolean  // The correct answer (true or false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
-  question   Question @relation(fields: [questionId], references: [id])
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
 
 model MultipleChoiceQuestion {
@@ -209,7 +325,7 @@ model MultipleChoiceQuestion {
   options    Json     
   createdAt  DateTime                 @default(now())
   updatedAt  DateTime                 @updatedAt
-  question   Question                 @relation(fields: [questionId], references: [id])
+  question   Question                 @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
 
 model ImageChoiceQuestion {
@@ -219,7 +335,7 @@ model ImageChoiceQuestion {
   options    Json     
   createdAt  DateTime            @default(now())
   updatedAt  DateTime            @updatedAt
-  question   Question            @relation(fields: [questionId], references: [id])
+  question   Question            @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
 
 
@@ -230,7 +346,7 @@ model FillInTheBlankQuestion {
   correctAnswer String   // The expected answer string (or JSONB for multiple answers in PostgreSQL)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  question      Question @relation(fields: [questionId], references: [id])
+  question      Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
 
 
@@ -260,6 +376,11 @@ enum ScreenType {
   VIDEO
   SLIDESHOW
   DOCUMENT
+  ACCORDION
+  SPRINGLIST
+  FLASHCARD
+  VOCLESSONPHOTO
+  VOCLESSONLIST
   QUIZ
 }
 
