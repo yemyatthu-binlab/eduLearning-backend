@@ -23,7 +23,7 @@ jobs:
         ssh -o StrictHostKeyChecking=no -i ~/.ssh/github-action ${{ secrets.USERNAME }}@${{ secrets.HOST }} 'bash -s' << 'EOF'
         
         # Navigate to app directory
-        cd /var/www/backend-edu-learning || exit 1
+        cd /var/www/backend.edu-learning || exit 1
         
         # Pull latest changes from main branch
         git pull origin deployment
