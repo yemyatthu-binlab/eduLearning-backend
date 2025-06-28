@@ -46,8 +46,9 @@ jobs:
         npx prisma migrate deploy
 
         # Restart the application using PM2
-        pm2 restart backend-edu-learning || pm2 start dist/index.js --name backend-edu-learning
-
+        pm2 describe backend-edu-learning > /dev/null \
+        && pm2 restart backend-edu-learning \
+        || pm2 start dist/index.js --name backend-edu-learning
         # Restart Caddy (if needed)
         sudo systemctl reload caddy || echo "Caddy reload failed or not needed"
 
