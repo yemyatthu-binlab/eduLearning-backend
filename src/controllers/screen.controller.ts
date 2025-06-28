@@ -1,8 +1,8 @@
-import e, { Request, Response } from "express";
+import { Request, Response } from "express";
 import { PrismaClient, ScreenType, QuestionType } from "../../generated/prisma";
 import { catchAsyncErrors } from "../utils/catchAsyncErrors";
-import { sendPaginatedResponse } from "../utils/paginationResponse";
-import { handleAccordionScreenUpdate, handleBlankScreenUpdate, handleCoverScreenUpdate, handleDocumentScreenUpdate, handleFlashCardScreenUpdate, handleSlideShowScreenUpdate, handleSpringListScreenUpdate, handleVideoScreenUpdate, handleVocLessonListScreenUpdate, handleVocLessonPhotoScreenUpdate } from "../utils/screenUpdateHelper";
+import { updateScreenService } from "../services/screen.service";
+import { screenIncludes } from "../utils/screenIncludes";
 
 const prisma = new PrismaClient();
 
@@ -11,19 +11,18 @@ const prisma = new PrismaClient();
  */
 const createScreen = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
-    const {
-      moduleId,
-      type,
-      title,
-      desc,
-    } = req.body;
+    const { moduleId, type, title, desc } = req.body;
 
     if (!moduleId || !type) {
-      return res.status(400).json({ success: false, message: "moduleId and type are required." });
+      return res
+        .status(400)
+        .json({ success: false, message: "moduleId and type are required." });
     }
 
     if (!Object.values(ScreenType).includes(type)) {
-      return res.status(400).json({ success: false, message: `Invalid screen type: ${type}` });
+      return res
+        .status(400)
+        .json({ success: false, message: `Invalid screen type: ${type}` });
     }
 
     const result = await prisma.$transaction(async (tx) => {
@@ -107,7 +106,7 @@ const createScreen = catchAsyncErrors(async (req: Request, res: Response) => {
             },
           });
           break;
-        
+
         case ScreenType.VOCLESSONLIST:
           await tx.vocLessonList.create({
             data: {
@@ -129,10 +128,17 @@ const createScreen = catchAsyncErrors(async (req: Request, res: Response) => {
       return screen;
     });
 
-    return res.status(201).json({ success: true, message: "Screen created successfully.", data: result });
+    return res.status(201).json({
+      success: true,
+      message: "Screen created successfully.",
+      data: result,
+    });
   } catch (error: any) {
     console.error("Create Screen Error:", error);
-    return res.status(400).json({ success: false, message: error.message || "Failed to create screen." });
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Failed to create screen.",
+    });
   }
 });
 /**
@@ -145,12 +151,12 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
     // Function to deep clean objects by removing createdAt and updatedAt
     const deepClean = (data: any): any => {
       if (Array.isArray(data)) {
-        return data.map(item => deepClean(item));
+        return data.map((item) => deepClean(item));
       }
-      if (typeof data === 'object' && data !== null) {
+      if (typeof data === "object" && data !== null) {
         let cleanedObject: { [key: string]: any } = {};
         for (const key in data) {
-          if (key === 'createdAt' || key === 'updatedAt') {
+          if (key === "createdAt" || key === "updatedAt") {
             continue; // Skip these keys
           }
           cleanedObject[key] = deepClean(data[key]); // Recursively clean nested data
@@ -163,34 +169,13 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
     // Fetch all necessary data for the screen. We'll filter it in post-processing.
     const screen = await prisma.screen.findUnique({
       where: { id: id },
-      include: {
-        cover: true,
-        blank: true,
-        video: { include: { clips: true } },
-        slideShow: { include: { images: true } },
-        document: true,
-        accordion: { include: { items: true } },
-        springList: { include: { items: true } },
-        flashCard: { include: { items: true } },
-        vocLessonPhoto: { include: { items: true } },
-        vocLessonList: { include: { items: true } },
-        questions: { // This refers to QuizScreen[] in Screen model
-          include: {
-            questions: { // This refers to Question[] in QuizScreen model
-              include: {
-                trueFalseQuestion: true,
-                multipleChoiceQuestion: true,
-                imageChoiceQuestion: true,
-                fillInTheBlankQuestion: true,
-              }
-            }
-          }
-        },
-      },
+      include: screenIncludes,
     });
 
     if (!screen) {
-      return res.status(404).json({ success: false, message: "Screen not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Screen not found." });
     }
 
     let processedScreen: any = deepClean(screen);
@@ -237,187 +222,53 @@ const getScreenById = catchAsyncErrors(async (req: Request, res: Response) => {
     return res.status(200).json({ success: true, data: processedScreen });
   } catch (error) {
     console.error("Get Screen Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 
 /**
- * Update module
+ * Update screen
  */
 const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const {
-      type,
-      title,
-      desc,
-    } = req.body;
+    const screen = await updateScreenService(req);
 
-    if (!id) {
-      return res.status(400).json({ success: false, message: "screenId is required in URL parameters." });
-    }
-
-    if (type && !Object.values(ScreenType).includes(type)) {
-      return res.status(400).json({ success: false, message: `Invalid screen type: ${type}` });
-    }
-
-    const updatedScreen = await prisma.$transaction(async (tx) => {
-      const existingScreen = await tx.screen.findUnique({
-        where: { id: id },
-        include: {
-          cover: true,
-          blank: true,
-          video: { include: { clips: true } },
-          slideShow: { include: { images: true } },
-          document: true,
-          accordion: { include: { items: true } },
-          springList: { include: { items: true } },
-          flashCard: { include: { items: true } },
-          vocLessonPhoto: { include: { items: true } },
-          vocLessonList: { include: { items: true } },
-          questions: { // This refers to QuizScreen[] in Screen model
-            include: {
-              questions: { // This refers to Question[] in QuizScreen model
-                include: {
-                  trueFalseQuestion: true,
-                  multipleChoiceQuestion: true,
-                  imageChoiceQuestion: true,
-                  fillInTheBlankQuestion: true,
-                }
-              }
-            }
-          },
-        },
-      });
-
-      if (!existingScreen) {
-        throw new Error("Screen not found.");
-      }
-
-      const actualType = type || existingScreen.type;
-
-      // Only update 'type' if it's explicitly provided and different
-      const screenUpdateData: { type?: ScreenType } = {};
-      if (type && type !== existingScreen.type) {
-        screenUpdateData.type = type;
-      }
-
-      let screen;
-      if (Object.keys(screenUpdateData).length > 0) {
-        screen = await tx.screen.update({
-          where: { id: id },
-          data: screenUpdateData,
-        });
-      } else {
-        screen = existingScreen;
-      }
-
-      const specificScreenUpdateData = {
-        title: title !== undefined ? title : undefined,
-        desc: desc !== undefined ? desc : undefined,
-      };
-
-      switch (actualType) {
-        case ScreenType.COVER:
-          await handleCoverScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.BLANK:
-          await handleBlankScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.VIDEO:
-          await handleVideoScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.SLIDESHOW:
-          await handleSlideShowScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.DOCUMENT:
-          await handleDocumentScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.ACCORDION:
-          await handleAccordionScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.SPRINGLIST:
-          await handleSpringListScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.FLASHCARD:
-          await handleFlashCardScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.VOCLESSONPHOTO:
-          await handleVocLessonPhotoScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.VOCLESSONLIST:
-          await handleVocLessonListScreenUpdate(tx, req, existingScreen);
-          break;
-        case ScreenType.QUIZ:
-          const { questions } = req.body;
-          // Ensure there's at least one QuizScreen associated with this Screen
-          if (!existingScreen.questions || existingScreen.questions.length === 0) {
-            throw new Error("QuizScreen record not found for this screen.");
-          }
-
-          // Assuming you are targeting the first QuizScreen linked to this Screen
-          const targetQuizScreen = existingScreen.questions[0];
-          const quizScreenId = targetQuizScreen.id;
-
-          await tx.quizScreen.update({
-            where: { id: quizScreenId },
-            data: specificScreenUpdateData,
-          });
-
-          // Handle questions associated with this specific QuizScreen
-          if (Array.isArray(questions)) {
-
-            for (const questionData of questions) {
-              if (questionData.id) {
-                // Update existing question
-                const updatedQuestion = await tx.question.update({
-                  where: { id: questionData.id || '' },
-                  data: {
-                    type: questionData.type !== undefined ? questionData.type : undefined,
-                    sorting: questionData.sorting !== undefined ? questionData.sorting : undefined,
-                  },
-                });
-
-                await updateOrCreateSpecificQuestion(tx, updatedQuestion.id, questionData);
-
-              } else {
-                // Create new question
-                const newQuestion = await tx.question.create({
-                  data: {
-                    quizScreenId: quizScreenId,
-                    type: questionData.type || '',
-                    sorting: questionData.sorting || null,
-                  },
-                });
-
-                await updateOrCreateSpecificQuestion(tx, newQuestion.id, questionData);
-              }
-            }
-          }
-          break;
-
-        default:
-          throw new Error("Unsupported screen type for update.");
-      }
-      return screen;
+    return res.status(200).json({
+      success: true,
+      message: "Screen updated successfully.",
+      data: screen,
     });
-
-    return res.status(200).json({ success: true, message: "Screen updated successfully.", data: updatedScreen });
   } catch (error: any) {
     console.error("Update Screen Error:", error);
-    return res.status(400).json({ success: false, message: error.message || "Failed to update screen." });
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Failed to update screen.",
+    });
   }
 });
 
-async function updateOrCreateSpecificQuestion(tx: any, questionId: string, questionData: any) {
-
+export async function updateOrCreateSpecificQuestion(
+  tx: any,
+  questionId: string,
+  questionData: any
+) {
+  console.log("🚀 ~ questionData.type:", questionData.type);
   switch (questionData.type) {
     case QuestionType.TRUE_FALSE:
-      await tx.trueFalseQuestion.upsert({ // Use upsert for convenience
+      await tx.trueFalseQuestion.upsert({
+        // Use upsert for convenience
         where: { questionId: questionId },
         update: {
-          title: questionData.trueFalseQuestion?.title !== undefined ? questionData.trueFalseQuestion.title : undefined,
-          isCorrect: questionData.trueFalseQuestion?.isCorrect !== undefined ? questionData.trueFalseQuestion.isCorrect : undefined,
+          title:
+            questionData.trueFalseQuestion?.title !== undefined
+              ? questionData.trueFalseQuestion.title
+              : undefined,
+          isCorrect:
+            questionData.trueFalseQuestion?.isCorrect !== undefined
+              ? questionData.trueFalseQuestion.isCorrect
+              : undefined,
         },
         create: {
           questionId: questionId,
@@ -430,8 +281,14 @@ async function updateOrCreateSpecificQuestion(tx: any, questionId: string, quest
       await tx.multipleChoiceQuestion.upsert({
         where: { questionId: questionId },
         update: {
-          title: questionData.multipleChoiceQuestion?.title !== undefined ? questionData.multipleChoiceQuestion.title : undefined,
-          options: questionData.multipleChoiceQuestion?.options !== undefined ? questionData.multipleChoiceQuestion.options : undefined,
+          title:
+            questionData.multipleChoiceQuestion?.title !== undefined
+              ? questionData.multipleChoiceQuestion.title
+              : undefined,
+          options:
+            questionData.multipleChoiceQuestion?.options !== undefined
+              ? questionData.multipleChoiceQuestion.options
+              : undefined,
         },
         create: {
           questionId: questionId,
@@ -444,8 +301,14 @@ async function updateOrCreateSpecificQuestion(tx: any, questionId: string, quest
       await tx.imageChoiceQuestion.upsert({
         where: { questionId: questionId },
         update: {
-          title: questionData.imageChoiceQuestion?.title !== undefined ? questionData.imageChoiceQuestion.title : undefined,
-          options: questionData.imageChoiceQuestion?.options !== undefined ? questionData.imageChoiceQuestion.options : undefined,
+          title:
+            questionData.imageChoiceQuestion?.title !== undefined
+              ? questionData.imageChoiceQuestion.title
+              : undefined,
+          options:
+            questionData.imageChoiceQuestion?.options !== undefined
+              ? questionData.imageChoiceQuestion.options
+              : undefined,
         },
         create: {
           questionId: questionId,
@@ -458,19 +321,105 @@ async function updateOrCreateSpecificQuestion(tx: any, questionId: string, quest
       await tx.fillInTheBlankQuestion.upsert({
         where: { questionId: questionId },
         update: {
-          title: questionData.fillInTheBlankQuestion?.title !== undefined ? questionData.fillInTheBlankQuestion.title : undefined,
-          correctAnswer: questionData.fillInTheBlankQuestion?.correctAnswer !== undefined ? questionData.fillInTheBlankQuestion.correctAnswer : undefined,
+          title:
+            questionData.fillInTheBlankQuestion?.title !== undefined
+              ? questionData.fillInTheBlankQuestion.title
+              : undefined,
+          correctAnswer:
+            questionData.fillInTheBlankQuestion?.correctAnswer !== undefined
+              ? questionData.fillInTheBlankQuestion.correctAnswer
+              : undefined,
         },
         create: {
           questionId: questionId,
           title: questionData.fillInTheBlankQuestion?.title || null,
-          correctAnswer: questionData.fillInTheBlankQuestion?.correctAnswer || "",
+          correctAnswer:
+            questionData.fillInTheBlankQuestion?.correctAnswer || "",
         },
       });
       break;
+
+    case QuestionType.MATCHING:
+      const { matchingQuizQuestion } = questionData;
+      console.log("🚀 ~ matchingQuizQuestion:", matchingQuizQuestion);
+      const title = matchingQuizQuestion?.title;
+
+      // Create or update MatchingQuizQuestion
+      const matching = await tx.matchingQuizQuestion.upsert({
+        where: { questionId },
+        update: { title },
+        create: { questionId, title },
+      });
+
+      const matchingId = matching.id;
+
+      // Clean previous options and pairs first
+      await tx.matchingLeftOption.deleteMany({
+        where: { matchingQuizQuestionId: matchingId },
+      });
+      await tx.matchingRightOption.deleteMany({
+        where: { matchingQuizQuestionId: matchingId },
+      });
+      await tx.matchingCorrectPair.deleteMany({
+        where: { matchingQuizQuestionId: matchingId },
+      });
+
+      // Insert new left options
+      if (Array.isArray(matchingQuizQuestion.leftOptions)) {
+        for (const item of matchingQuizQuestion.leftOptions) {
+          await tx.matchingLeftOption.create({
+            data: {
+              matchingQuizQuestionId: matchingId,
+              value: item.value,
+              text: item.text,
+            },
+          });
+        }
+      }
+
+      // Insert new right options
+      if (Array.isArray(matchingQuizQuestion.rightOptions)) {
+        for (const item of matchingQuizQuestion.rightOptions) {
+          await tx.matchingRightOption.create({
+            data: {
+              matchingQuizQuestionId: matchingId,
+              value: item.value,
+              text: item.text,
+            },
+          });
+        }
+      }
+
+      // Insert correct pairs
+      if (matchingQuizQuestion.correctPairs) {
+        for (const [leftValue, rightValue] of Object.entries(
+          matchingQuizQuestion.correctPairs || {}
+        )) {
+          if (typeof leftValue !== "string" || typeof rightValue !== "string") {
+            console.warn(
+              "Skipping invalid matching pair:",
+              leftValue,
+              rightValue
+            );
+            continue;
+          }
+
+          await tx.matchingCorrectPair.create({
+            data: {
+              matchingQuizQuestionId: matchingId,
+              leftValue,
+              rightValue,
+            },
+          });
+        }
+      }
+      break;
+
     default:
       // Optionally handle unsupported question types or log an error
-      console.warn(`Unsupported question type: ${questionData.type} for question ID: ${questionId}`);
+      console.warn(
+        `Unsupported question type: ${questionData.type} for question ID: ${questionId}`
+      );
       break;
   }
 }
@@ -484,7 +433,9 @@ const deleteScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 
     const existing = await prisma.screen.findUnique({ where: { id: id } });
     if (!existing) {
-      return res.status(404).json({ success: false, message: "Screen not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Screen not found." });
     }
 
     // Delete related records based on the type of screen
@@ -499,10 +450,14 @@ const deleteScreen = catchAsyncErrors(async (req: Request, res: Response) => {
     // Delete the screen itself
     await prisma.screen.delete({ where: { id: id } });
 
-    return res.status(200).json({ success: true, message: "Screen deleted successfully." });
+    return res
+      .status(200)
+      .json({ success: true, message: "Screen deleted successfully." });
   } catch (error) {
     console.error("Delete Screen Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 /**
@@ -565,4 +520,4 @@ const deleteScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 //   }
 // });
 
-export { createScreen, getScreenById, updateScreen, deleteScreen, };
+export { createScreen, getScreenById, updateScreen, deleteScreen };

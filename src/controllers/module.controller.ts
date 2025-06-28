@@ -12,15 +12,28 @@ const createModule = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
     const { courseId, title, desc, sorting, type } = req.body;
     if (!courseId || !title || !type) {
-      return res.status(400).json({ success: false, message: "courseId, title, and type are required." });
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message: "courseId, title, and type are required.",
+        });
     }
     const module = await prisma.module.create({
       data: { courseId, title, desc, sorting, type },
     });
-    return res.status(201).json({ success: true, message: "Module created successfully.", data: module });
+    return res
+      .status(201)
+      .json({
+        success: true,
+        message: "Module created successfully.",
+        data: module,
+      });
   } catch (error) {
     console.error("Create Module Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 
@@ -43,19 +56,28 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
             video: { include: { clips: true } },
             slideShow: { include: { images: true } },
             document: true,
-            accordion: {include: {items: true}},
-            springList: {include: {items: true}},
-            flashCard: {include: {items: true}},
-            vocLessonPhoto: {include: {items: true}},
-            vocLessonList: {include: {items: true}},
-            questions: { // This refers to QuizScreen[] in Screen model
+            accordion: { include: { items: true } },
+            springList: { include: { items: true } },
+            flashCard: { include: { items: true } },
+            vocLessonPhoto: { include: { items: true } },
+            vocLessonList: { include: { items: true } },
+            questions: {
+              // This refers to QuizScreen[] in Screen model
               include: {
-                questions: { // This refers to Question[] in QuizScreen model
+                questions: {
+                  // This refers to Question[] in QuizScreen model
                   include: {
                     trueFalseQuestion: true,
                     multipleChoiceQuestion: true,
                     imageChoiceQuestion: true,
                     fillInTheBlankQuestion: true,
+                    matchingQuizQuestion: {
+                      include: {
+                        leftOptions: true,
+                        rightOptions: true,
+                        correctPairs: true,
+                      },
+                    },
                   },
                 },
               },
@@ -66,7 +88,9 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
     });
 
     if (!module) {
-      return res.status(404).json({ success: false, message: "Module not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Module not found." });
     }
 
     // --- Start Post-Processing ---
@@ -81,12 +105,12 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
     // Deep cleaning function for nested objects/arrays
     const deepClean = (data: any): any => {
       if (Array.isArray(data)) {
-        return data.map(item => deepClean(item));
+        return data.map((item) => deepClean(item));
       }
-      if (typeof data === 'object' && data !== null) {
+      if (typeof data === "object" && data !== null) {
         let cleanedObject: { [key: string]: any } = {};
         for (const key in data) {
-          if (key === 'createdAt' || key === 'updatedAt') {
+          if (key === "createdAt" || key === "updatedAt") {
             continue; // Skip these keys
           }
           cleanedObject[key] = deepClean(data[key]); // Recursively clean nested data
@@ -153,7 +177,9 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
     return res.status(200).json({ success: true, data: processedModule });
   } catch (error) {
     console.error("Get Module Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 /**
@@ -165,16 +191,26 @@ const updateModule = catchAsyncErrors(async (req: Request, res: Response) => {
     const { courseId, title, desc, sorting, type } = req.body;
     const existing = await prisma.module.findUnique({ where: { id: id } });
     if (!existing) {
-      return res.status(404).json({ success: false, message: "Module not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Module not found." });
     }
     const updated = await prisma.module.update({
       where: { id: id },
       data: { courseId, title, desc, sorting, type },
     });
-    return res.status(200).json({ success: true, message: "Module updated successfully.", data: updated });
+    return res
+      .status(200)
+      .json({
+        success: true,
+        message: "Module updated successfully.",
+        data: updated,
+      });
   } catch (error) {
     console.error("Update Module Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 
@@ -195,26 +231,40 @@ const deleteModule = catchAsyncErrors(async (req: Request, res: Response) => {
     });
 
     if (!existingModule) {
-      return res.status(404).json({ success: false, message: "Module not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Module not found." });
     }
 
     await prisma.screen.deleteMany({
       where: {
         moduleId: id,
       },
-    });    
+    });
 
     await prisma.module.delete({
       where: { id: id },
     });
 
-    return res.status(200).json({ success: true, message: "Module deleted successfully." });
-  } catch (error: any) { // Catch any specific Prisma errors if needed
-    if (error.code === 'P2003') { // Foreign key constraint violation
-        return res.status(400).json({ success: false, message: "Cannot delete module with associated data. Please delete screens first." });
+    return res
+      .status(200)
+      .json({ success: true, message: "Module deleted successfully." });
+  } catch (error: any) {
+    // Catch any specific Prisma errors if needed
+    if (error.code === "P2003") {
+      // Foreign key constraint violation
+      return res
+        .status(400)
+        .json({
+          success: false,
+          message:
+            "Cannot delete module with associated data. Please delete screens first.",
+        });
     }
     console.error("Delete Module Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 /**
@@ -235,12 +285,12 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
     // Function to deep clean objects by removing createdAt and updatedAt
     const deepClean = (data: any): any => {
       if (Array.isArray(data)) {
-        return data.map(item => deepClean(item));
+        return data.map((item) => deepClean(item));
       }
-      if (typeof data === 'object' && data !== null) {
+      if (typeof data === "object" && data !== null) {
         let cleanedObject: { [key: string]: any } = {};
         for (const key in data) {
-          if (key === 'createdAt' || key === 'updatedAt') {
+          if (key === "createdAt" || key === "updatedAt") {
             continue; // Skip these keys
           }
           cleanedObject[key] = deepClean(data[key]); // Recursively clean nested data
@@ -263,34 +313,36 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
               video: { include: { clips: true } },
               slideShow: { include: { images: true } },
               document: true,
-              accordion: {include: {items: true}},
-              springList: {include: {items: true}},
-              flashCard: {include: {items: true}},
-              vocLessonPhoto: {include: {items: true}},
-              vocLessonList: {include: {items: true}},
-              questions: { // This refers to QuizScreen[] in Screen model
+              accordion: { include: { items: true } },
+              springList: { include: { items: true } },
+              flashCard: { include: { items: true } },
+              vocLessonPhoto: { include: { items: true } },
+              vocLessonList: { include: { items: true } },
+              questions: {
+                // This refers to QuizScreen[] in Screen model
                 include: {
-                  questions: { // This refers to Question[] in QuizScreen model
+                  questions: {
+                    // This refers to Question[] in QuizScreen model
                     include: {
                       trueFalseQuestion: true,
                       multipleChoiceQuestion: true,
                       imageChoiceQuestion: true,
                       fillInTheBlankQuestion: true,
-                    }
-                  }
-                }
+                    },
+                  },
+                },
               },
             },
           },
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: "asc" },
         where,
       }),
       prisma.module.count({ where }),
     ]);
 
     // --- Start Post-Processing for each module ---
-    const processedModules = modules.map(module => {
+    const processedModules = modules.map((module) => {
       let currentModule: any = deepClean(module); // Apply deep clean for timestamps
 
       if (currentModule.screens && Array.isArray(currentModule.screens)) {
@@ -345,7 +397,8 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
     });
     // --- End Post-Processing ---
 
-    return sendPaginatedResponse(res, processedModules, { // Use processedModules here
+    return sendPaginatedResponse(res, processedModules, {
+      // Use processedModules here
       total,
       page: pageNum,
       limit: limitNum,
@@ -353,7 +406,9 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("List Modules Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 
@@ -364,7 +419,9 @@ const sortModules = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
     const { ids } = req.body; // ids: [id1, id2, ...]
     if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ success: false, message: "ids array is required." });
+      return res
+        .status(400)
+        .json({ success: false, message: "ids array is required." });
     }
     const updatedModules = [];
     for (const [index, id] of ids.entries()) {
@@ -373,11 +430,26 @@ const sortModules = catchAsyncErrors(async (req: Request, res: Response) => {
       const updated = await prisma.module.findUnique({ where: { id } });
       if (updated) updatedModules.push(updated);
     }
-    return res.status(200).json({ success: true, message: "Module sorting updated successfully.", data: updatedModules });
+    return res
+      .status(200)
+      .json({
+        success: true,
+        message: "Module sorting updated successfully.",
+        data: updatedModules,
+      });
   } catch (error) {
     console.error("Sort Modules Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
 
-export { createModule, getModuleById, updateModule, deleteModule, listModules, sortModules };
+export {
+  createModule,
+  getModuleById,
+  updateModule,
+  deleteModule,
+  listModules,
+  sortModules,
+};

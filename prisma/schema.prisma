@@ -74,71 +74,93 @@ model Module {
 }
 
 model Screen {
-  id        String    @id @default(uuid())
-  moduleId  String
-  type      ScreenType
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  module    Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  cover     CoverScreen[]
-  blank     BlankScreen[]
-  video     VideoScreen[]
-  slideShow SlideShowScreen[]
-  document  DocumentScreen[]
-  accordion AccordionScreen[]
-  springList SpringListScreen[]
-  flashCard FlashCardScreen[]
+  id             String             @id @default(uuid())
+  moduleId       String
+  type           ScreenType
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  module         Module             @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  cover          CoverScreen[]
+  blank          BlankScreen[]
+  video          VideoScreen[]
+  slideShow      SlideShowScreen[]
+  document       DocumentScreen[]
+  accordion      AccordionScreen[]
+  springList     SpringListScreen[]
+  flashCard      FlashCardScreen[]
   vocLessonPhoto VocLessonPhoto[]
-  vocLessonList VocLessonList[]
-  questions QuizScreen[]
+  vocLessonList  VocLessonList[]
+  questions      QuizScreen[]
 }
 
 model CoverScreen {
-  id              Int       @id @default(autoincrement())
+  id              Int      @id @default(autoincrement())
   screenId        String
   title           String?
   desc            String?
-  learningHours   Int?      // total minutes, e.g. 150 for 2h 30m
+  learningHours   Int? // total minutes, e.g. 150 for 2h 30m
   learningMinutes Int?
   imageUrl        String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  screen          Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  screen          Screen   @relation(fields: [screenId], references: [id], onDelete: Cascade)
 }
 
 model BlankScreen {
-  id        Int       @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   screenId  String
   title     String?
   desc      String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  screen    Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  screen    Screen   @relation(fields: [screenId], references: [id], onDelete: Cascade)
 }
 
 model VideoScreen {
-  id        Int       @id @default(autoincrement())
+  id        Int          @id @default(autoincrement())
   screenId  String
   title     String?
   desc      String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  screen    Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  screen    Screen       @relation(fields: [screenId], references: [id], onDelete: Cascade)
   clips     VideoClips[]
 }
 
 model VideoClips {
-  id             Int            @id @default(autoincrement())
-  videoScreenId  Int
-  title          String?
-  desc           String?
-  videoPath      String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  videoScreen    VideoScreen    @relation(fields: [videoScreenId], references: [id], onDelete: Cascade)
+  id            Int         @id @default(autoincrement())
+  videoScreenId Int
+  title         String?
+  desc          String?
+  videoPath     String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  videoScreen   VideoScreen @relation(fields: [videoScreenId], references: [id], onDelete: Cascade)
 }
 
 model SlideShowScreen {
+  id        Int               @id @default(autoincrement())
+  screenId  String
+  title     String?
+  desc      String?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  screen    Screen            @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  images    SlideShowImages[]
+}
+
+model SlideShowImages {
+  id                Int             @id @default(autoincrement())
+  slideShowScreenId Int
+  title             String?
+  desc              String?
+  imagePath         String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  slideShowScreen   SlideShowScreen @relation(fields: [slideShowScreenId], references: [id], onDelete: Cascade)
+}
+
+model AccordionScreen {
   id        Int             @id @default(autoincrement())
   screenId  String
   title     String?
@@ -146,210 +168,228 @@ model SlideShowScreen {
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
   screen    Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
-  images    SlideShowImages[]
+  items     AccordionItem[]
 }
 
-model SlideShowImages {
-  id                  Int             @id @default(autoincrement())
-  slideShowScreenId   Int
-  title               String?
-  desc                String?
-  imagePath           String?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-  slideShowScreen     SlideShowScreen @relation(fields: [slideShowScreenId], references: [id], onDelete: Cascade)
-}
-
-model AccordionScreen {
-  id                  Int             @id @default(autoincrement())
-  screenId            String
-  title               String?
-  desc                String?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
-  items               AccordionItem[]
-}
-
-model AccordionItem{
+model AccordionItem {
   id                Int             @id @default(autoincrement())
   accordionScreenId Int
-  title             String?         
-  desc              String?        
+  title             String?
+  desc              String?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
   accordionScreen   AccordionScreen @relation(fields: [accordionScreenId], references: [id], onDelete: Cascade)
 }
 
 model SpringListScreen {
-  id                  Int             @id @default(autoincrement())
-  screenId            String
-  title               String?
-  desc                String?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
-  items               SpringListItem[]
+  id        Int              @id @default(autoincrement())
+  screenId  String
+  title     String?
+  desc      String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  screen    Screen           @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  items     SpringListItem[]
 }
 
-model SpringListItem{
-  id                Int             @id @default(autoincrement())
+model SpringListItem {
+  id                 Int              @id @default(autoincrement())
   springListScreenId Int
-  title             String?         
-  desc              String?        
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  springListScreen  SpringListScreen @relation(fields: [springListScreenId], references: [id], onDelete: Cascade)
+  title              String?
+  desc               String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  springListScreen   SpringListScreen @relation(fields: [springListScreenId], references: [id], onDelete: Cascade)
 }
 
 model FlashCardScreen {
-  id                  Int             @id @default(autoincrement())
-  screenId            String
-  title               String?
-  desc                String?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
-  items               FlashCardItem[]
+  id        Int             @id @default(autoincrement())
+  screenId  String
+  title     String?
+  desc      String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  screen    Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  items     FlashCardItem[]
 }
 
-model FlashCardItem{
+model FlashCardItem {
   id                Int             @id @default(autoincrement())
   flashCardScreenId Int
-  title             String?         
+  title             String?
   desc              String?
   content           String?
-  imagePath         String?       
+  imagePath         String?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
-  flashCardScreen  FlashCardScreen @relation(fields: [flashCardScreenId], references: [id], onDelete: Cascade)
+  flashCardScreen   FlashCardScreen @relation(fields: [flashCardScreenId], references: [id], onDelete: Cascade)
 }
 
-model VocLessonPhoto{
-  id                  Int @id @default(autoincrement())
-  screenId            String
-  title               String?
-  audioLink           String?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
-  items               VocLessonPhotoItem[]
+model VocLessonPhoto {
+  id        Int                  @id @default(autoincrement())
+  screenId  String
+  title     String?
+  audioLink String?
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  screen    Screen               @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  items     VocLessonPhotoItem[]
 }
 
-model VocLessonPhotoItem{
-  id                Int             @id @default(autoincrement())
-  vocLessonPhotoId  Int
-  english           String?
-  transliteration   String?
-  myanmar           String?
-  imagePath         String?       
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  vocLessonPhoto    VocLessonPhoto  @relation(fields: [vocLessonPhotoId], references: [id], onDelete: Cascade)
+model VocLessonPhotoItem {
+  id               Int            @id @default(autoincrement())
+  vocLessonPhotoId Int
+  english          String?
+  transliteration  String?
+  myanmar          String?
+  imagePath        String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  vocLessonPhoto   VocLessonPhoto @relation(fields: [vocLessonPhotoId], references: [id], onDelete: Cascade)
 }
 
-model VocLessonList{
-  id                  Int @id @default(autoincrement())
-  screenId            String
-  title               String?
-  audioLink           String?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-  screen              Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
-  items               VocLessonListItem[]
+model VocLessonList {
+  id        Int                 @id @default(autoincrement())
+  screenId  String
+  title     String?
+  audioLink String?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  screen    Screen              @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  items     VocLessonListItem[]
 }
 
-model VocLessonListItem{
-  id                Int             @id @default(autoincrement())
-  vocLessonListId   Int
-  english           String?
-  transliteration   String?
-  myanmar           String?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  vocLessonList     VocLessonList  @relation(fields: [vocLessonListId], references: [id], onDelete: Cascade)
+model VocLessonListItem {
+  id              Int           @id @default(autoincrement())
+  vocLessonListId Int
+  english         String?
+  transliteration String?
+  myanmar         String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  vocLessonList   VocLessonList @relation(fields: [vocLessonListId], references: [id], onDelete: Cascade)
 }
-
 
 model DocumentScreen {
-  id        Int       @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   screenId  String
   title     String?
   desc      String?
   filePath  String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  screen    Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  screen    Screen   @relation(fields: [screenId], references: [id], onDelete: Cascade)
 }
 
 model QuizScreen {
-  id        Int    @id @default(autoincrement())
+  id        Int        @id @default(autoincrement())
   screenId  String
   title     String?
   desc      String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  screen    Screen    @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  screen    Screen     @relation(fields: [screenId], references: [id], onDelete: Cascade)
   questions Question[] // Questions belong to the QuizScreen
 }
 
 model Question {
-  id                      String                    @id @default(uuid())
-  quizScreenId            Int
-  type                    QuestionType?
-  sorting                 Int?
-  createdAt               DateTime                  @default(now())
-  updatedAt               DateTime                  @updatedAt
-  quizScreen              QuizScreen                @relation(fields: [quizScreenId], references: [id], onDelete: Cascade)
+  id           String        @id @default(uuid())
+  quizScreenId Int
+  type         QuestionType?
+  sorting      Int?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  quizScreen   QuizScreen    @relation(fields: [quizScreenId], references: [id], onDelete: Cascade)
 
   // One-to-one optional relations to specific question type tables
-  trueFalseQuestion       TrueFalseQuestion?
-  multipleChoiceQuestion  MultipleChoiceQuestion?
-  imageChoiceQuestion     ImageChoiceQuestion?
-  fillInTheBlankQuestion  FillInTheBlankQuestion?
+  trueFalseQuestion      TrueFalseQuestion?
+  multipleChoiceQuestion MultipleChoiceQuestion?
+  imageChoiceQuestion    ImageChoiceQuestion?
+  fillInTheBlankQuestion FillInTheBlankQuestion?
+  matchingQuizQuestion   MatchingQuizQuestion?
+}
+
+model MatchingQuizQuestion {
+  id           Int                   @id @default(autoincrement())
+  questionId   String                @unique
+  title        String?
+  leftOptions  MatchingLeftOption[]
+  rightOptions MatchingRightOption[]
+  correctPairs MatchingCorrectPair[]
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  question     Question              @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model MatchingLeftOption {
+  id                     Int                  @id @default(autoincrement())
+  matchingQuizQuestionId Int
+  value                  String
+  text                   String
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  matchingQuizQuestion   MatchingQuizQuestion @relation(fields: [matchingQuizQuestionId], references: [id], onDelete: Cascade)
+}
+
+model MatchingRightOption {
+  id                     Int                  @id @default(autoincrement())
+  matchingQuizQuestionId Int
+  value                  String
+  text                   String
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  matchingQuizQuestion   MatchingQuizQuestion @relation(fields: [matchingQuizQuestionId], references: [id], onDelete: Cascade)
+}
+
+model MatchingCorrectPair {
+  id                     Int                  @id @default(autoincrement())
+  matchingQuizQuestionId Int
+  leftValue              String // e.g., "france"
+  rightValue             String // e.g., "paris"
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  matchingQuizQuestion   MatchingQuizQuestion @relation(fields: [matchingQuizQuestionId], references: [id], onDelete: Cascade)
 }
 
 model TrueFalseQuestion {
   id         Int      @id @default(autoincrement())
   questionId String   @unique
   title      String?
-  isCorrect  Boolean  // The correct answer (true or false)
+  isCorrect  Boolean // The correct answer (true or false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
 
 model MultipleChoiceQuestion {
-  id         Int                      @id @default(autoincrement())
-  questionId String                   @unique
+  id         Int      @id @default(autoincrement())
+  questionId String   @unique
   title      String?
-  options    Json     
-  createdAt  DateTime                 @default(now())
-  updatedAt  DateTime                 @updatedAt
-  question   Question                 @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  options    Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
 
 model ImageChoiceQuestion {
-  id         Int                 @id @default(autoincrement())
-  questionId String              @unique
+  id         Int      @id @default(autoincrement())
+  questionId String   @unique
   title      String?
-  options    Json     
-  createdAt  DateTime            @default(now())
-  updatedAt  DateTime            @updatedAt
-  question   Question            @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  options    Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
-
 
 model FillInTheBlankQuestion {
   id            Int      @id @default(autoincrement())
   questionId    String   @unique
   title         String?
-  correctAnswer String   // The expected answer string (or JSONB for multiple answers in PostgreSQL)
+  correctAnswer String // The expected answer string (or JSONB for multiple answers in PostgreSQL)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   question      Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
-
 
 enum Status {
   ACTIVE
@@ -390,5 +430,5 @@ enum QuestionType {
   MULTIPLE_CHOICE
   IMAGE_CHOICE
   FILL_IN_THE_BLANK
+  MATCHING
 }
-
