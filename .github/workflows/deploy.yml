@@ -21,33 +21,35 @@ jobs:
     - name: SSH into server and deploy
       run: |
         ssh -o StrictHostKeyChecking=no -i ~/.ssh/github-action ${{ secrets.USERNAME }}@${{ secrets.HOST }} 'bash -s' << 'EOF'
-        
+
+        # Manually export path to make node/npm/npx/pm2 available
+        export PATH=/home/deploy/.nvm/versions/node/v22.17.0/bin:$PATH
+
         # Navigate to app directory
         cd /var/www/backend.edu-learning || exit 1
-        
-        # Pull latest changes from main branch
-        git pull origin deployment
 
-        #checkout deployment
+        # Pull latest changes from deployment branch
+        git fetch origin
         git checkout deployment
+        git pull origin deployment
 
         # Install dependencies
         npm install
-        
+
         # Build the application
         npm run build
-        
+
         # Generate Prisma client
         npx prisma generate
-        
+
         # Run database migrations
         npx prisma migrate deploy
-        
+
         # Restart the application using PM2
         pm2 restart backend-edu-learning || pm2 start dist/index.js --name backend-edu-learning
-        
+
         # Restart Caddy (if needed)
         sudo systemctl reload caddy || echo "Caddy reload failed or not needed"
-        
+
         echo "Deployment completed successfully!"
         EOF
