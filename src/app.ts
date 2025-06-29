@@ -15,7 +15,11 @@ dotenv.config();
 const app = express();
 /* CONFIGURATIONS */
 
-var whitelist = ["http://localhost:3000", "http://localhost:8000"];
+var whitelist = [
+  "http://localhost:3000",
+  "http://localhost:8000",
+  "http://152.42.223.109",
+];
 var corsOptions = {
   origin: function (
     origin: any,
@@ -38,8 +42,8 @@ app
   .use(express.urlencoded({ extended: true }))
   .use(cookieParser())
   .use(cors(corsOptions))
-  .use(helmet())
-  // .use(limiter);
+  .use(helmet());
+// .use(limiter);
 
 app.use(routes);
 

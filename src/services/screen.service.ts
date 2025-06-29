@@ -109,6 +109,27 @@ export async function updateScreenService(req: any) {
         });
 
         if (Array.isArray(questions)) {
+          const existingQuestions = await tx.question.findMany({
+            where: { quizScreenId },
+            select: { id: true },
+          });
+
+          const existingIds = new Set(existingQuestions.map((q) => q.id));
+
+          const incomingIds = new Set(
+            questions.map((q) => q.id).filter(Boolean)
+          );
+
+          const idsToDelete = [...existingIds].filter(
+            (id) => !incomingIds.has(id)
+          );
+
+          if (idsToDelete.length > 0) {
+            await tx.question.deleteMany({
+              where: { id: { in: idsToDelete } },
+            });
+          }
+
           for (const questionData of questions) {
             if (questionData.id) {
               const updatedQuestion = await tx.question.update({
@@ -145,6 +166,60 @@ export async function updateScreenService(req: any) {
           }
         }
         break;
+
+      // case ScreenType.QUIZ:
+      //   if (
+      //     !existingScreen.questions ||
+      //     existingScreen.questions.length === 0
+      //   ) {
+      //     throw new Error("QuizScreen record not found for this screen.");
+      //   }
+
+      //   const targetQuizScreen = existingScreen.questions[0];
+      //   const quizScreenId = targetQuizScreen.id;
+
+      //   await tx.quizScreen.update({
+      //     where: { id: quizScreenId },
+      //     data: specificScreenUpdateData,
+      //   });
+
+      //   if (Array.isArray(questions)) {
+      //     for (const questionData of questions) {
+      //       if (questionData.id) {
+      //         const updatedQuestion = await tx.question.update({
+      //           where: { id: questionData.id },
+      //           data: {
+      //             type: questionData.type || undefined,
+      //             sorting:
+      //               questionData.sorting !== undefined
+      //                 ? questionData.sorting
+      //                 : undefined,
+      //           },
+      //         });
+
+      //         await updateOrCreateSpecificQuestion(
+      //           tx,
+      //           updatedQuestion.id,
+      //           questionData
+      //         );
+      //       } else {
+      //         const newQuestion = await tx.question.create({
+      //           data: {
+      //             quizScreenId,
+      //             type: questionData.type || "",
+      //             sorting: questionData.sorting || null,
+      //           },
+      //         });
+
+      //         await updateOrCreateSpecificQuestion(
+      //           tx,
+      //           newQuestion.id,
+      //           questionData
+      //         );
+      //       }
+      //     }
+      //   }
+      // break;
       default:
         throw new Error("Unsupported screen type for update.");
     }

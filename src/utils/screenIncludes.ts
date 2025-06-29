@@ -24,6 +24,12 @@ export const screenIncludes = {
               correctPairs: true,
             },
           },
+          rearrangeQuestion: {
+            include: {
+              words: true,
+              correctOrder: true,
+            },
+          },
         },
       },
     },
