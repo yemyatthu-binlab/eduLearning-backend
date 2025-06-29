@@ -415,6 +415,70 @@ export async function updateOrCreateSpecificQuestion(
       }
       break;
 
+    case QuestionType.REARRANGE: {
+      const { rearrangeQuestion } = questionData;
+      console.log("🚀 ~ rearrangeQuestion:", rearrangeQuestion);
+
+      const title = rearrangeQuestion?.title;
+      const prompt = rearrangeQuestion?.prompt;
+      const slots = rearrangeQuestion?.slots;
+
+      // Upsert RearrangeQuestion
+      const rearrange = await tx.rearrangeQuestion.upsert({
+        where: { questionId },
+        update: {
+          title,
+          prompt,
+          slots,
+        },
+        create: {
+          questionId,
+          title,
+          prompt,
+          slots,
+        },
+      });
+
+      const rearrangeId = rearrange.id;
+
+      // Delete existing words and correctOrder
+      await tx.rearrangeWord.deleteMany({
+        where: { rearrangeQuestionId: rearrangeId },
+      });
+
+      await tx.rearrangeCorrectOrder.deleteMany({
+        where: { rearrangeQuestionId: rearrangeId },
+      });
+
+      // Insert new words
+      if (Array.isArray(rearrangeQuestion?.words)) {
+        for (const word of rearrangeQuestion.words) {
+          await tx.rearrangeWord.create({
+            data: {
+              rearrangeQuestionId: rearrangeId,
+              rearrangeId: word.rearrange_id,
+              text: word.text,
+              roman: word.roman,
+            },
+          });
+        }
+      }
+
+      // Insert correct order
+      if (Array.isArray(rearrangeQuestion?.correctOrder)) {
+        for (const item of rearrangeQuestion.correctOrder) {
+          await tx.rearrangeCorrectOrder.create({
+            data: {
+              rearrangeQuestionId: rearrangeId,
+              order: parseInt(item.id, 10),
+              rearrangeId: item.rearrange_id,
+              text: item.text,
+            },
+          });
+        }
+      }
+      break;
+    }
     default:
       // Optionally handle unsupported question types or log an error
       console.warn(
