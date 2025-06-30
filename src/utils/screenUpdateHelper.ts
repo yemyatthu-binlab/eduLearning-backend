@@ -597,6 +597,24 @@ export async function shapeScreenResponse(screen: any) {
       break;
     case "QUIZ":
       newScreen.questions = processedScreen.questions;
+      if (Array.isArray(newScreen.questions)) {
+        for (const quiz of newScreen.questions) {
+          if (quiz.questions && Array.isArray(quiz.questions)) {
+            for (const question of quiz.questions) {
+              if (
+                question.matchingQuizQuestion?.correctPairs &&
+                Array.isArray(question.matchingQuizQuestion.correctPairs)
+              ) {
+                question.matchingQuizQuestion.correctPairs = Object.fromEntries(
+                  question.matchingQuizQuestion.correctPairs.map(
+                    (pair: any) => [pair.leftValue, pair.rightValue]
+                  )
+                );
+              }
+            }
+          }
+        }
+      }
       break;
   }
 
