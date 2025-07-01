@@ -524,6 +524,33 @@ const deleteScreen = catchAsyncErrors(async (req: Request, res: Response) => {
       .json({ success: false, message: "Internal server error." });
   }
 });
+
+const fileUploadTipTap = catchAsyncErrors(
+  async (req: Request, res: Response) => {
+    try {
+      const file = req.file;
+
+      if (!file) {
+        res.status(400).json({ error: "No file uploaded" });
+        return;
+      }
+
+      const fileUrl = `${file.filename}`;
+      return res
+        .status(200)
+        .json({
+          success: true,
+          message: "Screen updated successfully.",
+          data: fileUrl,
+        });
+    } catch (error) {
+      console.error("Tip Tap Backend Error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Internal server error." });
+    }
+  }
+);
 /**
  * List modules with pagination
  */
@@ -584,4 +611,10 @@ const deleteScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 //   }
 // });
 
-export { createScreen, getScreenById, updateScreen, deleteScreen };
+export {
+  createScreen,
+  getScreenById,
+  updateScreen,
+  deleteScreen,
+  fileUploadTipTap,
+};
