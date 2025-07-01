@@ -1,13 +1,18 @@
 import { Router } from "express";
-import { createScreen, deleteScreen, fileUploadTipTap, getScreenById, updateScreen } from "../../controllers/screen.controller";
-import { fileUpload } from "../../middlewares/upload";
+import {
+  createScreen,
+  deleteScreen,
+  fileUploadTipTap,
+  getScreenById,
+  updateScreen,
+} from "../../controllers/screen.controller";
+import { fileUpload, s3FileUpload } from "../../middlewares/upload";
 import { authoriseAdmin } from "../../middlewares/authorise";
 import { AdminRoles } from "../../constants/roles";
 
 const router = Router();
-
 router.post("/admin/screen", createScreen);
-router.put("/admin/screen/:id",fileUpload.any(), updateScreen);
+router.put("/admin/screen/:id", s3FileUpload("screens/").any(), updateScreen);
 router.get("/admin/screen/:id", getScreenById);
 // router.get("/admin/modules", listModules);
 // router.post("/admin/sorting-modules", sortModules);
@@ -18,6 +23,5 @@ router.post(
   fileUpload.single("file"),
   fileUploadTipTap
 );
-
 
 export default router;

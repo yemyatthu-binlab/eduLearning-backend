@@ -404,7 +404,9 @@ export const handleVocLessonPhotoScreenUpdate = async (
   existingScreen: any
 ) => {
   const { vocLessonPhotoItems, removeAudio } = req.body;
-  const audioFile = (req.files as Express.Multer.File[])?.find(
+  const imageFiles = req.files as Express.MulterS3.File[];
+
+  const audioFile = (req.files as Express.MulterS3.File[])?.find(
     (f) => f.fieldname === "audioFile"
   );
   if (!existingScreen.vocLessonPhoto?.[0]?.id) {
@@ -416,7 +418,7 @@ export const handleVocLessonPhotoScreenUpdate = async (
   };
 
   if (audioFile) {
-    screenUpdateData.audioLink = audioFile.filename;
+    screenUpdateData.audioLink = audioFile.location;
   } else if (removeAudio === "true") {
     screenUpdateData.audioLink = null;
   }
@@ -431,11 +433,11 @@ export const handleVocLessonPhotoScreenUpdate = async (
   if (!Array.isArray(parsedItems)) return;
 
   const fileMap: { [key: string]: string } = {};
-  if (Array.isArray(req.files)) {
-    for (const file of req.files) {
+  if (Array.isArray(imageFiles)) {
+    for (const file of imageFiles) {
       const fieldNameParts = file.fieldname.split("_");
       if (fieldNameParts.length === 2 && fieldNameParts[0] === "imageFile") {
-        fileMap[fieldNameParts[1]] = file.filename;
+        fileMap[fieldNameParts[1]] = file.location;
       }
     }
   }
