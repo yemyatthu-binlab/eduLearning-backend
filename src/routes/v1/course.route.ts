@@ -8,14 +8,14 @@ import {
 } from "../../controllers/course.controller";
 import { authoriseAdmin } from "../../middlewares/authorise";
 import { AdminRoles } from "../../constants/roles";
-import { fileUpload } from "../../middlewares/upload";
+import { s3FileUpload } from "../../middlewares/upload";
 
 const router = Router();
 
 router.post(
   "/admin/course",
   authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]),
-  fileUpload.single("imageUrl"),
+  s3FileUpload("courses/").single("imageUrl"),
   createCourse
 );
 router.put("/admin/course/:id", updateCourse);
