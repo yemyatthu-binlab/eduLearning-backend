@@ -153,28 +153,50 @@ export const handleSlideShowScreenUpdate = async (tx: PrismaTransactionClient, r
 };
 
 export const handleDocumentScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
+    const uploadedFiles = req.files as Express.Multer.File[];
+    let newFileUrl: string | undefined;
+
+    if (uploadedFiles && uploadedFiles.length > 0) {
+        newFileUrl = uploadedFiles[0].filename;
+    }
+    
     if (!existingScreen.document?.[0]?.id) {
         throw new Error("DocumentScreen record not found for this screen.");
     }
     await tx.documentScreen.update({
         where: { id: existingScreen.document[0].id },
-        data: { ...getSpecificScreenUpdateData(req) },
+        data: { 
+            ...getSpecificScreenUpdateData(req),
+            filePath: newFileUrl
+         },
     });
 };
 
 export const handleAccordionScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
-    const { accordionItems } = req.body;
+    const { accordionItems, removeAudio } = req.body;
+    const audioFile = (req.files as Express.Multer.File[])?.find(f => f.fieldname === 'audioFile');
     if (!existingScreen.accordion?.[0]?.id) {
         throw new Error("AccordionScreen record not found for this screen.");
     }
 
+    const screenUpdateData: any = {
+        ...getSpecificScreenUpdateData(req)
+    };
+
+    if (audioFile) {
+        screenUpdateData.audioLink = audioFile.filename;
+    } else if (removeAudio === 'true') {
+        screenUpdateData.audioLink = null;
+    }
+
     await tx.accordionScreen.update({
         where: { id: existingScreen.accordion[0].id },
-        data: { ...getSpecificScreenUpdateData(req) },
+        data: screenUpdateData,
     });
 
+    if(!accordionItems) return;
     const parsedItems = JSON.parse(accordionItems);
-    if (!Array.isArray(parsedItems)) return;
+    if (!Array.isArray(parsedItems) && parsedItems) return;
 
     const existingItemIds = existingScreen.accordion[0].items.map((item: any) => item.id);
     const incomingItemIds = parsedItems.filter((item: any) => item.id).map((item: any) => item.id);
@@ -307,15 +329,28 @@ export const handleFlashCardScreenUpdate = async (tx: PrismaTransactionClient, r
 
 
 export const handleVocLessonPhotoScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
-    const { vocLessonPhotoItems } = req.body;
+    const { vocLessonPhotoItems, removeAudio } = req.body;
+    const audioFile = (req.files as Express.Multer.File[])?.find(f => f.fieldname === 'audioFile');
     if (!existingScreen.vocLessonPhoto?.[0]?.id) {
         throw new Error("Voc Lesson Screen record not found for this screen.");
     }
+
+    const screenUpdateData: any = {
+        ...getSpecificScreenUpdateData(req)
+    };
+
+    if (audioFile) {
+        screenUpdateData.audioLink = audioFile.filename;
+    } else if (removeAudio === 'true') {
+        screenUpdateData.audioLink = null;
+    }
+
     await tx.vocLessonPhoto.update({
         where: { id: existingScreen.vocLessonPhoto[0].id },
-        data: { ...getSpecificScreenUpdateData(req) },
+        data: screenUpdateData,
     });
 
+    if(!vocLessonPhotoItems) return;
     const parsedItems = JSON.parse(vocLessonPhotoItems);
     if (!Array.isArray(parsedItems)) return;
 
@@ -366,15 +401,28 @@ export const handleVocLessonPhotoScreenUpdate = async (tx: PrismaTransactionClie
 };
 
 export const handleVocLessonListScreenUpdate = async (tx: PrismaTransactionClient, req: Request, existingScreen: any) => {
-    const { vocLessonListItems } = req.body;
+    const { vocLessonListItems, removeAudio } = req.body;
+    const audioFile = (req.files as Express.Multer.File[])?.find(f => f.fieldname === 'audioFile');
     if (!existingScreen.vocLessonList?.[0]?.id) {
         throw new Error("Voc Lesson Screen record not found for this screen.");
     }
+
+    const screenUpdateData: any = {
+        ...getSpecificScreenUpdateData(req)
+    };
+
+    if (audioFile) {
+        screenUpdateData.audioLink = audioFile.filename;
+    } else if (removeAudio === 'true') {
+        screenUpdateData.audioLink = null;
+    }
+
     await tx.vocLessonList.update({
         where: { id: existingScreen.vocLessonList[0].id },
-        data: { ...getSpecificScreenUpdateData(req) },
+        data: screenUpdateData,
     });
 
+    if(!vocLessonListItems) return;
     const parsedItems = JSON.parse(vocLessonListItems);
     if (!Array.isArray(parsedItems)) return;
     

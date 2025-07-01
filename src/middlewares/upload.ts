@@ -22,11 +22,13 @@ const storage = multer.diskStorage({
 
 export const fileUpload = multer({
   storage,
-  limits: { fileSize: 1024 * 1024 * 2 }, // 2MB limit
+  limits: { fileSize: 1024 * 1024 * 10 }, // Increased to 10MB for audio
   fileFilter: (_req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|webp/;
+    const allowedTypes = /jpeg|jpg|png|webp|pdf|mp3|wav|m4a|ogg/;
     const ext = path.extname(file.originalname).toLowerCase();
     if (allowedTypes.test(ext)) cb(null, true);
     else cb(new Error("Only images are allowed"));
   },
 });
+
+// export const fileUploadTipTap 

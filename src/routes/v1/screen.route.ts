@@ -1,6 +1,8 @@
 import { Router } from "express";
-import { createScreen, deleteScreen, getScreenById, updateScreen } from "../../controllers/screen.controller";
+import { createScreen, deleteScreen, fileUploadTipTap, getScreenById, updateScreen } from "../../controllers/screen.controller";
 import { fileUpload } from "../../middlewares/upload";
+import { authoriseAdmin } from "../../middlewares/authorise";
+import { AdminRoles } from "../../constants/roles";
 
 const router = Router();
 
@@ -10,5 +12,12 @@ router.get("/admin/screen/:id", getScreenById);
 // router.get("/admin/modules", listModules);
 // router.post("/admin/sorting-modules", sortModules);
 router.delete("/admin/screen/:id", deleteScreen);
+router.post(
+  "/admin/screen/upload-image-tiptap",
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]),
+  fileUpload.single("file"),
+  fileUploadTipTap
+);
+
 
 export default router;
