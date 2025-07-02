@@ -23,11 +23,11 @@ export const handleCoverScreenUpdate = async (
   existingScreen: any
 ) => {
   const { learningHours, learningMinutes, imageUrl } = req.body;
-  const uploadedFiles = req.files as Express.Multer.File[];
-  let newImageUrl: string | undefined;
+  const uploadedFiles = req.files as Express.MulterS3.File[];
+  let newImageUrl: string | undefined;  
 
   if (uploadedFiles && uploadedFiles.length > 0) {
-    newImageUrl = uploadedFiles[0].filename;
+    newImageUrl = uploadedFiles[0].location;
   } else {
     newImageUrl = imageUrl;
   }
@@ -126,6 +126,7 @@ export const handleSlideShowScreenUpdate = async (
   existingScreen: any
 ) => {
   const { images } = req.body;
+  const imageFiles = req.files as Express.MulterS3.File[];
   if (!existingScreen.slideShow?.[0]?.id) {
     throw new Error("SlideShowScreen record not found for this screen.");
   }
@@ -138,11 +139,11 @@ export const handleSlideShowScreenUpdate = async (
   if (!Array.isArray(parsedImages)) return;
 
   const imageMap: { [key: string]: string } = {};
-  if (Array.isArray(req.files)) {
-    for (const file of req.files) {
+  if (Array.isArray(imageFiles)) {
+    for (const file of imageFiles) {
       const fieldNameParts = file.fieldname.split("_");
       if (fieldNameParts.length === 2 && fieldNameParts[0] === "imageFile") {
-        imageMap[fieldNameParts[1]] = file.filename;
+        imageMap[fieldNameParts[1]] = file.location;
       }
     }
   }
@@ -192,11 +193,11 @@ export const handleDocumentScreenUpdate = async (
   req: Request,
   existingScreen: any
 ) => {
-  const uploadedFiles = req.files as Express.Multer.File[];
+  const uploadedFiles = req.files as Express.MulterS3.File[];
   let newFileUrl: string | undefined;
 
   if (uploadedFiles && uploadedFiles.length > 0) {
-    newFileUrl = uploadedFiles[0].filename;
+    newFileUrl = uploadedFiles[0].location;
   }
 
   if (!existingScreen.document?.[0]?.id) {
@@ -217,7 +218,7 @@ export const handleAccordionScreenUpdate = async (
   existingScreen: any
 ) => {
   const { accordionItems, removeAudio } = req.body;
-  const audioFile = (req.files as Express.Multer.File[])?.find(
+  const audioFile = (req.files as Express.MulterS3.File[])?.find(
     (f) => f.fieldname === "audioFile"
   );
   if (!existingScreen.accordion?.[0]?.id) {
@@ -229,7 +230,7 @@ export const handleAccordionScreenUpdate = async (
   };
 
   if (audioFile) {
-    screenUpdateData.audioLink = audioFile.filename;
+    screenUpdateData.audioLink = audioFile.location;
   } else if (removeAudio === "true") {
     screenUpdateData.audioLink = null;
   }
@@ -490,7 +491,7 @@ export const handleVocLessonListScreenUpdate = async (
   existingScreen: any
 ) => {
   const { vocLessonListItems, removeAudio } = req.body;
-  const audioFile = (req.files as Express.Multer.File[])?.find(
+  const audioFile = (req.files as Express.MulterS3.File[])?.find(
     (f) => f.fieldname === "audioFile"
   );
   if (!existingScreen.vocLessonList?.[0]?.id) {
@@ -502,7 +503,7 @@ export const handleVocLessonListScreenUpdate = async (
   };
 
   if (audioFile) {
-    screenUpdateData.audioLink = audioFile.filename;
+    screenUpdateData.audioLink = audioFile.location;
   } else if (removeAudio === "true") {
     screenUpdateData.audioLink = null;
   }
