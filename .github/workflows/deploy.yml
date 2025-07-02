@@ -1,0 +1,56 @@
+run-name: Deploy to Backend Server ${{ github.ref_name }}
+
+on:
+  push:
+    branches: [ deployment ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Set up SSH
+      run: |
+        mkdir -p ~/.ssh
+        echo "${{ secrets.PROD_SSH_PRIVATE_KEY }}" > ~/.ssh/github-action
+        chmod 600 ~/.ssh/github-action
+
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: SSH into server and deploy
+      run: |
+        ssh -o StrictHostKeyChecking=no -i ~/.ssh/github-action ${{ secrets.USERNAME }}@${{ secrets.HOST }} 'bash -s' << 'EOF'
+
+        # Manually export path to make node/npm/npx/pm2 available
+        export PATH=/home/deploy/.nvm/versions/node/v22.17.0/bin:$PATH
+
+        # Navigate to app directory
+        cd /var/www/backend.edu-learning || exit 1
+
+        # Pull latest changes from deployment branch
+        git fetch origin
+        git checkout deployment
+        git pull origin deployment
+
+        # Install dependencies
+        npm install
+
+        # Build the application
+        npm run build
+
+        # Generate Prisma client
+        npx prisma generate
+
+        # Run database migrations
+        npx prisma migrate deploy
+
+        # Restart the application using PM2
+        pm2 describe backend-edu-learning > /dev/null \
+        && pm2 restart backend-edu-learning \
+        || pm2 start dist/index.js --name backend-edu-learning
+        # Restart Caddy (if needed)
+        sudo systemctl reload caddy || echo "Caddy reload failed or not needed"
+
+        echo "Deployment completed successfully!"
+        EOF

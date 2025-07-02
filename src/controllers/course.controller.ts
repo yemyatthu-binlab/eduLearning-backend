@@ -13,7 +13,7 @@ const createCourse = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
     const { title } = req.body;
     const adminUserId = req.admin?.id;
-    const file = req.file;
+    const file = req.file as Express.MulterS3.File;
 
     if (!title) {
       return res.status(400).json({ message: "Course title is required." });
@@ -29,7 +29,7 @@ const createCourse = catchAsyncErrors(async (req: Request, res: Response) => {
       data: {
         title,
         adminUserId,
-        imageUrl: file ? file.filename : undefined,
+        imageUrl: file ? file.location : undefined,
       },
     });
 
@@ -168,15 +168,20 @@ const deleteCourse = catchAsyncErrors(async (req: Request, res: Response) => {
     const { id } = req.params;
     const existing = await prisma.course.findUnique({ where: { id: id } });
     if (!existing) {
-      return res.status(404).json({ success: false, message: "Course not found." });
+      return res
+        .status(404)
+        .json({ success: false, message: "Course not found." });
     }
     await prisma.course.delete({ where: { id: id } });
-    return res.status(200).json({ success: true, message: "Course deleted successfully." });
+    return res
+      .status(200)
+      .json({ success: true, message: "Course deleted successfully." });
   } catch (error) {
     console.error("Delete Course Error:", error);
-    return res.status(500).json({ success: false, message: "Internal server error." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error." });
   }
 });
-
 
 export { createCourse, updateCourse, detailCourse, listCourses, deleteCourse };
