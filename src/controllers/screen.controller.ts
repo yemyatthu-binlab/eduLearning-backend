@@ -528,20 +528,23 @@ const deleteScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 const fileUploadTipTap = catchAsyncErrors(
   async (req: Request, res: Response) => {
     try {
-      const file = req.file;
+      const file = req.file as Express.MulterS3.File;
+
+      console.log("🚀 ~ file:", file);
+      
 
       if (!file) {
         res.status(400).json({ error: "No file uploaded" });
         return;
       }
 
-      const fileUrl = `${file.filename}`;
+      const fileUrl = `${file.location}`;
       return res
         .status(200)
         .json({
           success: true,
           message: "Screen updated successfully.",
-          data: fileUrl,
+          data: {url: fileUrl},
         });
     } catch (error) {
       console.error("Tip Tap Backend Error:", error);

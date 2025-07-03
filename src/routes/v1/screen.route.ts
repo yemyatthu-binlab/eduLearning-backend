@@ -20,7 +20,7 @@ router.delete("/admin/screen/:id", deleteScreen);
 router.post(
   "/admin/screen/upload-image-tiptap",
   authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]),
-  fileUpload.single("file"),
+  s3FileUpload("screens/").single("file"),
   fileUploadTipTap
 );
 
