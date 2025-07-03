@@ -340,7 +340,10 @@ export const handleFlashCardScreenUpdate = async (
   }
   await tx.flashCardScreen.update({
     where: { id: existingScreen.flashCard[0].id },
-    data: { ...getSpecificScreenUpdateData(req) },
+    data: {
+      ...getSpecificScreenUpdateData(req),
+      // ...(typeof backDescription !== "undefined" && { backDescription }),
+    },
   });
 
   const parsedItems = JSON.parse(flashCardItems);
@@ -382,6 +385,7 @@ export const handleFlashCardScreenUpdate = async (
           desc: item.desc,
           content: item.content,
           imagePath: uploadedFileName || item.imagePath,
+          backDescription: item.backDescription,
         },
       });
     } else {
@@ -392,6 +396,7 @@ export const handleFlashCardScreenUpdate = async (
           desc: item.desc,
           content: item.content,
           imagePath: uploadedFileName,
+          backDescription: item.backDescription,
         },
       });
     }

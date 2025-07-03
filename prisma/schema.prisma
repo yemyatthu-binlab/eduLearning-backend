@@ -218,6 +218,7 @@ model FlashCardItem {
   flashCardScreenId Int
   title             String?
   desc              String?
+  backDescription   String?
   content           String?
   imagePath         String?
   createdAt         DateTime        @default(now())
