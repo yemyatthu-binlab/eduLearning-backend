@@ -198,6 +198,7 @@ model SpringListItem {
   springListScreenId Int
   title              String?
   desc               String?
+  imageUrl           String?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   springListScreen   SpringListScreen @relation(fields: [springListScreenId], references: [id], onDelete: Cascade)
