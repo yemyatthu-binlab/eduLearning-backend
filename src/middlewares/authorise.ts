@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { catchAsyncErrors } from "../utils/catchAsyncErrors";
 import { AdminRoles } from "../constants/roles";
+import { Role } from "../../generated/prisma";
 
 interface AdminJwtPayload {
   id: number;
@@ -11,10 +12,19 @@ interface AdminJwtPayload {
   exp: number;
 }
 
+interface UserJwtPayload {
+  id: number;
+  username: string;
+  role: Role;
+  iat: number;
+  exp: number;
+}
+
 declare global {
   namespace Express {
     interface Request {
       admin?: AdminJwtPayload;
+      user?: UserJwtPayload;
     }
   }
 }
@@ -43,3 +53,43 @@ export const authoriseAdmin = (allowedRoles: AdminRoles[]) =>
       return res.status(403).json({ message: "Invalid or expired token" });
     }
   });
+
+export const authoriseUser = (allowedRoles?: Role[]) =>
+  catchAsyncErrors(async (req: Request, res: Response, next: NextFunction) => {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ message: "Authorization token required" });
+    }
+
+    const token = authHeader.split(" ")[1];
+
+    try {
+      const decoded = jwt.verify(
+        token,
+        process.env.ACCESS_TOKEN_SECRET as string
+      ) as UserJwtPayload;
+
+      // Check if allowed roles are specified and user has required role
+      if (
+        allowedRoles &&
+        allowedRoles.length > 0 &&
+        !allowedRoles.includes(decoded.role)
+      ) {
+        return res.status(403).json({
+          message: "Forbidden: Insufficient permissions",
+        });
+      }
+
+      req.user = decoded;
+      next();
+    } catch (error) {
+      console.error("JWT verification failed:", error);
+      return res.status(403).json({ message: "Invalid or expired token" });
+    }
+  });
+
+export const bypassAuth = (req: Request, res: Response, next: NextFunction) => {
+  console.log("Bypassing authentication for this route");
+  next();
+};

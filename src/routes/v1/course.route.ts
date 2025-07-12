@@ -12,7 +12,7 @@ import { s3FileUpload } from "../../middlewares/upload";
 
 const router = Router();
 
-router.use(authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]));
+// router.use(authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]));
 router.post(
   "/admin/course",
   s3FileUpload("courses/").single("imageUrl"),
@@ -23,8 +23,20 @@ router.put(
   s3FileUpload("courses/").single("imageUrl"),
   updateCourse
 );
-router.get("/admin/course/:id", detailCourse);
-router.get("/admin/courses", listCourses);
-router.delete("/admin/course/:id", deleteCourse);
+router.get(
+  "/admin/course/:id",
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]),
+  detailCourse
+);
+router.get(
+  "/admin/courses",
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]),
+  listCourses
+);
+router.delete(
+  "/admin/course/:id",
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]),
+  deleteCourse
+);
 
 export default router;
