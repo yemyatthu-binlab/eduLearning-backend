@@ -7,6 +7,7 @@ import morgan from "morgan";
 import routes from "./routes/v1";
 import { limiter } from "./middlewares/rateLimiter";
 import router from "./routes/v1";
+import mobileRouter from "./routes/app/v1";
 import { authoriseAdmin } from "./middlewares/authorise";
 import { AdminRoles } from "./constants/roles";
 
@@ -44,7 +45,7 @@ app
   .use(cors(corsOptions))
   .use(helmet());
 // .use(limiter);
-
+app.use(mobileRouter);
 app.use(routes);
 
 app.use("/api/storage", express.static(__dirname + "/upload"));
