@@ -16,11 +16,13 @@ const router = Router();
 router.post(
   "/admin/course",
   s3FileUpload("courses/").single("imageUrl"),
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]),
   createCourse
 );
 router.put(
   "/admin/course/:id",
   s3FileUpload("courses/").single("imageUrl"),
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.CREATOR]),
   updateCourse
 );
 router.get(

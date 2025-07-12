@@ -531,7 +531,6 @@ const fileUploadTipTap = catchAsyncErrors(
       const file = req.file as Express.MulterS3.File;
 
       console.log("🚀 ~ file:", file);
-      
 
       if (!file) {
         res.status(400).json({ error: "No file uploaded" });
@@ -539,13 +538,11 @@ const fileUploadTipTap = catchAsyncErrors(
       }
 
       const fileUrl = `${file.location}`;
-      return res
-        .status(200)
-        .json({
-          success: true,
-          message: "Screen updated successfully.",
-          data: {url: fileUrl},
-        });
+      return res.status(200).json({
+        success: true,
+        message: "Screen updated successfully.",
+        data: { url: fileUrl },
+      });
     } catch (error) {
       console.error("Tip Tap Backend Error:", error);
       return res

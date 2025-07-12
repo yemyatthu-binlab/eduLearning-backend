@@ -24,7 +24,7 @@ export const handleCoverScreenUpdate = async (
 ) => {
   const { learningHours, learningMinutes, imageUrl } = req.body;
   const uploadedFiles = req.files as Express.MulterS3.File[];
-  let newImageUrl: string | undefined;  
+  let newImageUrl: string | undefined;
 
   if (uploadedFiles && uploadedFiles.length > 0) {
     newImageUrl = uploadedFiles[0].location;
@@ -336,6 +336,8 @@ export const handleFlashCardScreenUpdate = async (
   existingScreen: any
 ) => {
   const { flashCardItems } = req.body;
+  const imageFiles = req.files as Express.MulterS3.File[];
+
   if (!existingScreen.flashCard?.[0]?.id) {
     throw new Error("FlashCardScreen record not found for this screen.");
   }
@@ -351,11 +353,11 @@ export const handleFlashCardScreenUpdate = async (
   if (!Array.isArray(parsedItems)) return;
 
   const fileMap: { [key: string]: string } = {};
-  if (Array.isArray(req.files)) {
-    for (const file of req.files) {
+  if (Array.isArray(imageFiles)) {
+    for (const file of imageFiles) {
       const fieldNameParts = file.fieldname.split("_");
       if (fieldNameParts.length === 2 && fieldNameParts[0] === "imageFile") {
-        fileMap[fieldNameParts[1]] = file.filename;
+        fileMap[fieldNameParts[1]] = file.location;
       }
     }
   }
