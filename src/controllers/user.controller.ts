@@ -149,6 +149,8 @@ export const bulkCreateUsers = catchAsyncErrors(
             create: {
               userId: user.id,
               courseId,
+              progressPercent: 0,
+              status: "INVITED",
             },
             update: {},
           });
@@ -382,13 +384,14 @@ export const getUserDetails = catchAsyncErrors(
         updatedAt: true,
         courses: {
           select: {
+            progressPercent: true,
+            status: true,    
             createdAt: true,
             course: {
               select: {
                 id: true,
                 title: true,
                 imageUrl: true,
-                progressPercent: true,
                 createdAt: true,
                 modules: {
                   select: {
@@ -425,7 +428,6 @@ export const getUserDetails = catchAsyncErrors(
         id: userCourse.course.id,
         title: userCourse.course.title,
         imageUrl: userCourse.course.imageUrl,
-        progressPercent: userCourse.course.progressPercent,
         enrolledAt: userCourse.createdAt,
         createdAt: userCourse.course.createdAt,
         modules: userCourse.course.modules.map((module) => ({

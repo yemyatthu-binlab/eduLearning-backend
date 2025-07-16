@@ -39,7 +39,6 @@ model Course {
   id              String       @id @default(uuid())
   title           String
   imageUrl        String?
-  progressPercent Int?         @default(0) @db.SmallInt
   userId          Int?
   adminUserId     Int
   createdAt       DateTime     @default(now())
@@ -54,6 +53,8 @@ model UserCourse {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   courseId  String
   course    Course   @relation(fields: [courseId], references: [id])
+  progressPercent Int?  @default(0) @db.SmallInt 
+  status    UserCourseStatus @default(INVITED)      
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -470,4 +471,10 @@ enum QuestionType {
   FILL_IN_THE_BLANK
   MATCHING
   REARRANGE
+}
+
+enum UserCourseStatus {
+  INVITED
+  IN_PROGRESS
+  COMPLETED
 }
