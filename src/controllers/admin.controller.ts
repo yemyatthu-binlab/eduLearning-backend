@@ -138,4 +138,122 @@ const toggleAdminStatus = catchAsyncErrors(
   }
 );
 
-export { getAllAdmins, deleteAdmin, toggleAdminStatus };
+const updateAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
+
+  const adminUserId = req.admin?.id;
+
+  const { name } = req.body;
+
+  // Validate admin ID
+  if (!adminUserId) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid admin ID format. Must be a number.",
+    });
+  }
+
+  // Validate name
+  if (!name || typeof name !== 'string' || name.trim().length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Name is required and must be a non-empty string.",
+    });
+  }
+
+  try {
+    // Check if the admin exists
+    const existingAdmin = await prisma.adminUser.findUnique({
+      where: { id: adminUserId },
+    });
+
+    if (!existingAdmin) {
+      return res.status(404).json({
+        success: false,
+        message: "Admin user not found.",
+      });
+    }
+
+    // Update the admin's name
+    const updatedAdmin = await prisma.adminUser.update({
+      where: { id: adminUserId },
+      data: { name: name.trim() }, // Trim whitespace from the name
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Admin name updated successfully.",
+      data: {
+        id: updatedAdmin.id,
+        name: updatedAdmin.name,
+      },
+    });
+  } catch (error) {
+    console.error("Update Admin Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update admin name.",
+    });
+  }
+});
+
+const getAdmin = catchAsyncErrors(async (req: Request, res: Response) => {
+  const adminUserId = req.admin?.id;
+
+  // Validate admin ID
+  if (!adminUserId) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid admin ID format. Must be a number.",
+    });
+  }
+
+  try {
+    // Find the admin user by ID
+    const admin = await prisma.adminUser.findUnique({
+      where: { id: adminUserId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    // If admin not found, return 404
+    if (!admin) {
+      return res.status(404).json({
+        success: false,
+        message: "Admin user not found.",
+      });
+    }
+
+    // Return the admin data
+    return res.status(200).json({
+      success: true,
+      message: "Admin fetched successfully.",
+      data: admin,
+    });
+  } catch (error) {
+    console.error("Get Admin Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve admin.",
+      error: error instanceof Error ? error.message : "Something went wrong",
+    });
+  }
+});
+
+
+export { getAllAdmins, deleteAdmin, toggleAdminStatus, updateAdmin, getAdmin };

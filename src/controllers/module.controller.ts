@@ -518,7 +518,7 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
             },
           },
         },
-        orderBy: { createdAt: "asc" },
+        orderBy: { sorting: "asc" },
         where,
       }),
       prisma.module.count({ where }),
@@ -599,33 +599,28 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
  * Update sorting order for multiple modules based on array of IDs
  */
 const sortModules = catchAsyncErrors(async (req: Request, res: Response) => {
+  const { orderedModuleIds } = req.body as { orderedModuleIds: string[] };
+
+  if (!orderedModuleIds || !Array.isArray(orderedModuleIds)) {
+    return res.status(400).json({ message: 'orderedModuleIds is required and must be an array.' });
+  }
+
   try {
-    const { ids } = req.body; // ids: [id1, id2, ...]
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return res
-        .status(400)
-        .json({ success: false, message: "ids array is required." });
-    }
-    const updatedModules = [];
-    for (const [index, id] of ids.entries()) {
-      const sorting = index + 1;
-      await prisma.module.update({ where: { id }, data: { sorting } });
-      const updated = await prisma.module.findUnique({ where: { id } });
-      if (updated) updatedModules.push(updated);
-    }
-    return res.status(200).json({
-      success: true,
-      message: "Module sorting updated successfully.",
-      data: updatedModules,
-    });
+    const transaction = orderedModuleIds.map((moduleId, index) =>
+      prisma.module.update({
+        where: { id: moduleId },
+        data: { sorting: index },
+      })
+    );
+
+    await prisma.$transaction(transaction);
+
+    res.status(200).json({ message: 'Modules reordered successfully.' });
   } catch (error) {
-    console.error("Sort Modules Error:", error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Internal server error." });
+    console.error('Failed to reorder modules:', error);
+    res.status(500).json({ message: 'An error occurred while reordering modules.' });
   }
 });
-
 export {
   createModule,
   getModuleById,

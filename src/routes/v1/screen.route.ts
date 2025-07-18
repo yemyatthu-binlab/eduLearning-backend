@@ -4,6 +4,7 @@ import {
   deleteScreen,
   fileUploadTipTap,
   getScreenById,
+  sortScreens,
   updateScreen,
 } from "../../controllers/screen.controller";
 import { fileUpload, s3FileUpload } from "../../middlewares/upload";
@@ -15,7 +16,7 @@ router.post("/admin/screen", createScreen);
 router.put("/admin/screen/:id", s3FileUpload("screens/").any(), updateScreen);
 router.get("/admin/screen/:id", getScreenById);
 // router.get("/admin/modules", listModules);
-// router.post("/admin/sorting-modules", sortModules);
+router.post("/admin/screens/reorder", sortScreens);
 router.delete("/admin/screen/:id", deleteScreen);
 router.post(
   "/admin/screen/upload-image-tiptap",
