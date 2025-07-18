@@ -33,45 +33,62 @@ model User {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
   courses         UserCourse[]
+  UserModule      UserModule[]
+  UserScreen      UserScreen[]
 }
 
 model Course {
-  id              String       @id @default(uuid())
-  title           String
-  imageUrl        String?
-  userId          Int?
-  adminUserId     Int
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
-  adminUser       AdminUser    @relation(fields: [adminUserId], references: [id])
-  users           UserCourse[]
-  modules         Module[]
+  id          String       @id @default(uuid())
+  title       String
+  imageUrl    String?
+  userId      Int?
+  adminUserId Int
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  adminUser   AdminUser    @relation(fields: [adminUserId], references: [id])
+  users       UserCourse[]
+  modules     Module[]
 }
 
 model UserCourse {
-  userId    Int
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courseId  String
-  course    Course   @relation(fields: [courseId], references: [id])
-  progressPercent Int?  @default(0) @db.SmallInt 
-  status    UserCourseStatus @default(INVITED)      
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  userId          Int
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId        String
+  course          Course           @relation(fields: [courseId], references: [id])
+  progressPercent Int?             @default(0) @db.SmallInt
+  status          UserCourseStatus @default(INVITED)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   @@id([userId, courseId])
 }
 
 model Module {
-  id        String     @id @default(uuid())
-  courseId  String
-  title     String
-  desc      String?
-  sorting   Int?
-  type      ModuleType
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  screens   Screen[]
+  id         String       @id @default(uuid())
+  courseId   String
+  title      String
+  desc       String?
+  sorting    Int?
+  type       ModuleType
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  course     Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  screens    Screen[]
+  UserModule UserModule[]
+}
+
+model UserModule {
+  userId          Int
+  moduleId        String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module          Module           @relation(fields: [moduleId], references: [id])
+  status          UserModuleStatus @default(NOT_STARTED)
+  progressPercent Int?             @default(0) @db.SmallInt
+  lastScreenId    String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@id([userId, moduleId])
 }
 
 model Screen {
@@ -92,6 +109,20 @@ model Screen {
   vocLessonPhoto VocLessonPhoto[]
   vocLessonList  VocLessonList[]
   questions      QuizScreen[]
+  UserScreen     UserScreen[]
+}
+
+model UserScreen {
+  id          String   @id @default(uuid())
+  userId      Int
+  screenId    String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  screen      Screen   @relation(fields: [screenId], references: [id])
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, screenId])
 }
 
 model CoverScreen {
@@ -475,6 +506,12 @@ enum QuestionType {
 
 enum UserCourseStatus {
   INVITED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum UserModuleStatus {
+  NOT_STARTED
   IN_PROGRESS
   COMPLETED
 }
