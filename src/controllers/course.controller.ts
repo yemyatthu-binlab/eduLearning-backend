@@ -54,20 +54,28 @@ const createCourse = catchAsyncErrors(async (req: Request, res: Response) => {
 const updateCourse = catchAsyncErrors(async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { title, imageUrl, progressPercent, adminUserId } = req.body;
+    const { title, progressPercent, adminUserId } = req.body;
+    const file = req.file as Express.MulterS3.File;      
+
     // Check if course exists
     const existingCourse = await prisma.course.findUnique({ where: { id } });
     if (!existingCourse) {
       return res
         .status(404)
         .json({ success: false, message: "Course not found." });
+    }    
+
+    let updatedImageUrl = existingCourse.imageUrl;     
+    if (file) {
+      updatedImageUrl = file.location;
     }
+
     const updated = await prisma.course.update({
       where: { id },
       data: {
         ...(title && { title }),
-        ...(typeof imageUrl !== "undefined" && { imageUrl }),
-        ...(typeof progressPercent !== "undefined" && { progressPercent }),
+        ...(updatedImageUrl !== existingCourse.imageUrl && { imageUrl: updatedImageUrl }),
+        ...(progressPercent !== "undefined" && { progressPercent }),
         ...(adminUserId && { adminUserId }),
       },
       include: {
@@ -86,7 +94,6 @@ const updateCourse = catchAsyncErrors(async (req: Request, res: Response) => {
       .json({ success: false, message: "Internal server error." });
   }
 });
-
 /**
  * Get course detail by id, including adminUser relation
  * @param req - Express request object

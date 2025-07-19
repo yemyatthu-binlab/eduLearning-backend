@@ -564,70 +564,35 @@ const fileUploadTipTap = catchAsyncErrors(
     }
   }
 );
-/**
- * List modules with pagination
- */
-// const listScreensByModuleId = catchAsyncErrors(async (req: Request, res: Response) => {
-//   try {
-//     const {moduleId} = req.params;
-//     const { page = 1, limit = 10, courseId, type } = req.body;
-//     const pageNum = parseInt(page as string);
-//     const limitNum = parseInt(limit as string);
-//     const skip = (pageNum - 1) * limitNum;
-//     const where = {
-//       ...(courseId && { courseId }),
-//       ...(type && { type }),
-//     };
-//     const [modules, total] = await Promise.all([
-//       prisma.screen.findMany({
-//         skip,
-//         take: limitNum,
-//         include: { course: true },
-//         orderBy: { createdAt: 'desc' },
-//         where,
-//       }),
-//       prisma.module.count({ where }),
-//     ]);
 
-//     return sendPaginatedResponse(res, modules, {
-//         total,
-//         page: pageNum,
-//         limit: limitNum,
-//         totalPages: Math.ceil(total / limitNum),
-//     });
-//   } catch (error) {
-//     console.error("List Modules Error:", error);
-//     return res.status(500).json({ success: false, message: "Internal server error." });
-//   }
-// });
+const sortScreens = catchAsyncErrors(async (req: Request, res: Response) => {
+  const { orderedScreenIds } = req.body as { orderedScreenIds: string[] };
 
-// /**
-//  * Update sorting order for multiple modules based on array of IDs
-//  */
-// const sortModules = catchAsyncErrors(async (req: Request, res: Response) => {
-//   try {
-//     const { ids } = req.body; // ids: [id1, id2, ...]
-//     if (!Array.isArray(ids) || ids.length === 0) {
-//       return res.status(400).json({ success: false, message: "ids array is required." });
-//     }
-//     const updatedModules = [];
-//     for (const [index, id] of ids.entries()) {
-//       const sorting = index + 1;
-//       await prisma.module.update({ where: { id }, data: { sorting } });
-//       const updated = await prisma.module.findUnique({ where: { id } });
-//       if (updated) updatedModules.push(updated);
-//     }
-//     return res.status(200).json({ success: true, message: "Module sorting updated successfully.", data: updatedModules });
-//   } catch (error) {
-//     console.error("Sort Modules Error:", error);
-//     return res.status(500).json({ success: false, message: "Internal server error." });
-//   }
-// });
+  if (!orderedScreenIds || !Array.isArray(orderedScreenIds)) {
+    return res.status(400).json({ message: 'orderedScreenIds is required and must be an array.' });
+  }
 
+  try {
+    const transaction = orderedScreenIds.map((screenId, index) =>
+      prisma.screen.update({
+        where: { id: screenId },
+        data: { sorting: index },
+      })
+    );
+
+    await prisma.$transaction(transaction);
+
+    res.status(200).json({ message: 'Screens reordered successfully.' });
+  } catch (error) {
+    console.error('Failed to reorder screens:', error);
+    res.status(500).json({ message: 'An error occurred while reordering screens.' });
+  }
+});
 export {
   createScreen,
   getScreenById,
   updateScreen,
   deleteScreen,
   fileUploadTipTap,
+  sortScreens
 };

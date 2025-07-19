@@ -284,10 +284,20 @@ export const handleSpringListScreenUpdate = async (
   existingScreen: any
 ) => {
   const { springListItems } = req.body;
+  const imageFiles = req.files as Express.MulterS3.File[];
+
   if (!existingScreen.springList?.[0]?.id) {
     throw new Error("SpringListScreen record not found for this screen.");
   }
 
+  const imageFileMap = new Map<string, string>();
+  if (imageFiles && imageFiles.length > 0) {
+    for (const file of imageFiles) {
+      imageFileMap.set(file.fieldname, file.location);
+    }
+  }
+
+  // Update the parent SpringListScreen title/desc
   await tx.springListScreen.update({
     where: { id: existingScreen.springList[0].id },
     data: { ...getSpecificScreenUpdateData(req) },
@@ -305,7 +315,6 @@ export const handleSpringListScreenUpdate = async (
   const itemsToDelete = existingItemIds.filter(
     (id: string) => !incomingItemIds.includes(id)
   );
-
   if (itemsToDelete.length > 0) {
     await tx.springListItem.deleteMany({
       where: { id: { in: itemsToDelete } },
@@ -313,17 +322,28 @@ export const handleSpringListScreenUpdate = async (
   }
 
   for (const item of parsedItems) {
+    const data: { title: string; desc: string; imageUrl?: string } = {
+      title: item.title,
+      desc: item.desc,
+    };
+
+    // Check if this item has a new image by looking up its `fileKey` in our map
+    if (item.fileKey && imageFileMap.has(item.fileKey)) {
+      data.imageUrl = imageFileMap.get(item.fileKey);
+    }
+
     if (item.id) {
+      // Update existing item
       await tx.springListItem.update({
         where: { id: item.id },
-        data: { title: item.title, desc: item.desc },
+        data,
       });
     } else {
+      // Create new item
       await tx.springListItem.create({
         data: {
+          ...data,
           springListScreenId: existingScreen.springList[0].id,
-          title: item.title,
-          desc: item.desc,
         },
       });
     }

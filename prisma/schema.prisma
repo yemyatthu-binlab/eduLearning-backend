@@ -94,6 +94,7 @@ model UserModule {
 model Screen {
   id             String             @id @default(uuid())
   moduleId       String
+  sorting        Int?
   type           ScreenType
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
@@ -230,6 +231,7 @@ model SpringListItem {
   springListScreenId Int
   title              String?
   desc               String?
+  imageUrl           String?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   springListScreen   SpringListScreen @relation(fields: [springListScreenId], references: [id], onDelete: Cascade)

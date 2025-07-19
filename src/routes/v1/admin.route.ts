@@ -3,6 +3,8 @@ import {
   deleteAdmin,
   getAllAdmins,
   toggleAdminStatus,
+  getAdmin,
+  updateAdmin,
 } from "../../controllers/admin.controller";
 import { authoriseAdmin } from "../../middlewares/authorise";
 import { AdminRoles } from "../../constants/roles";
@@ -23,6 +25,16 @@ router.delete(
   "/admins/:id",
   authoriseAdmin([AdminRoles.ADMIN, AdminRoles.MODERATOR]),
   deleteAdmin
+);
+router.get(
+  "/admin",
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.MODERATOR]),
+  getAdmin
+);
+router.put(
+  "/admin",
+  authoriseAdmin([AdminRoles.ADMIN, AdminRoles.MODERATOR]),
+  updateAdmin
 );
 
 export default router;
