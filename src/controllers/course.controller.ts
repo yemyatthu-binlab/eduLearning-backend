@@ -116,6 +116,65 @@ const detailCourse = catchAsyncErrors(async (req: Request, res: Response) => {
   }
 });
 
+const listUserCourses = catchAsyncErrors(
+  async (req: Request, res: Response) => {
+    try {
+      const { userId, page = 1, limit = 10 } = req.query;
+
+      const pageNum = Number(page);
+      const limitNum = Number(limit);
+
+      if (
+        !userId ||
+        isNaN(pageNum) ||
+        isNaN(limitNum) ||
+        pageNum <= 0 ||
+        limitNum <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Valid 'userId', 'page', and 'limit' query parameters are required.",
+        });
+      }
+
+      const skip = (pageNum - 1) * limitNum;
+
+      const [userCourses, total] = await Promise.all([
+        prisma.userCourse.findMany({
+          where: { userId: Number(userId) },
+          skip,
+          take: limitNum,
+          include: {
+            course: {
+              include: { adminUser: false },
+            },
+          },
+          orderBy: {
+            updatedAt: "desc",
+          },
+        }),
+        prisma.userCourse.count({
+          where: { userId: Number(userId) },
+        }),
+      ]);
+
+      return sendPaginatedResponse(res, userCourses, {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(total / limitNum),
+      });
+    } catch (error) {
+      console.error("List User Courses Error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Internal server error.",
+      });
+    }
+  }
+);
+
 /**
  * List courses with pagination, including adminUser relation
  * @param req - Express request object
@@ -184,4 +243,11 @@ const deleteCourse = catchAsyncErrors(async (req: Request, res: Response) => {
   }
 });
 
-export { createCourse, updateCourse, detailCourse, listCourses, deleteCourse };
+export {
+  createCourse,
+  updateCourse,
+  detailCourse,
+  listUserCourses,
+  listCourses,
+  deleteCourse,
+};
