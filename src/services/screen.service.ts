@@ -18,8 +18,9 @@ import {
 const prisma = new PrismaClient();
 
 export async function updateScreenService(req: any) {
+  const uploadedFiles = req.files as Express.MulterS3.File[];
   const { id } = req.params;
-  const { type, title, desc, questions } = req.body;
+  const { type, title, desc } = req.body;
 
   if (!id) {
     throw new Error("screenId is required in URL parameters.");
@@ -27,6 +28,19 @@ export async function updateScreenService(req: any) {
 
   if (type && !Object.values(ScreenType).includes(type)) {
     throw new Error(`Invalid screen type: ${type}`);
+  }
+
+  // Safely parse questions from req.body
+  let questions: any[] = [];
+  try {
+    if (typeof req.body.questions === "string") {
+      questions = JSON.parse(req.body.questions);
+    } else if (Array.isArray(req.body.questions)) {
+      questions = req.body.questions;
+    }
+  } catch (err) {
+    console.error("Failed to parse questions:", err);
+    throw new Error("Invalid questions format");
   }
 
   const updatedScreen = await prisma.$transaction(async (tx) => {
@@ -115,11 +129,9 @@ export async function updateScreenService(req: any) {
           });
 
           const existingIds = new Set(existingQuestions.map((q) => q.id));
-
           const incomingIds = new Set(
             questions.map((q) => q.id).filter(Boolean)
           );
-
           const idsToDelete = [...existingIds].filter(
             (id) => !incomingIds.has(id)
           );
@@ -130,7 +142,26 @@ export async function updateScreenService(req: any) {
             });
           }
 
+          let imageIndex = 0;
+
           for (const questionData of questions) {
+            // Inject uploaded image URLs into imageChoice options
+            if (questionData.type === "IMAGE_CHOICE") {
+              const options = questionData.imageChoiceQuestion?.options || [];
+              for (let i = 0; i < options.length; i++) {
+                const option = options[i];
+                if (!option.image || option.image === "") {
+                  const imageFile = uploadedFiles[imageIndex];
+                  if (imageFile && imageFile.location) {
+                    option.image = imageFile.location;
+                  }
+                  imageIndex++;
+                }
+              }
+              // Replace updated options back
+              questionData.imageChoiceQuestion.options = options;
+            }
+
             if (questionData.id) {
               const updatedQuestion = await tx.question.update({
                 where: { id: questionData.id },
@@ -165,61 +196,9 @@ export async function updateScreenService(req: any) {
             }
           }
         }
+
         break;
 
-      // case ScreenType.QUIZ:
-      //   if (
-      //     !existingScreen.questions ||
-      //     existingScreen.questions.length === 0
-      //   ) {
-      //     throw new Error("QuizScreen record not found for this screen.");
-      //   }
-
-      //   const targetQuizScreen = existingScreen.questions[0];
-      //   const quizScreenId = targetQuizScreen.id;
-
-      //   await tx.quizScreen.update({
-      //     where: { id: quizScreenId },
-      //     data: specificScreenUpdateData,
-      //   });
-
-      //   if (Array.isArray(questions)) {
-      //     for (const questionData of questions) {
-      //       if (questionData.id) {
-      //         const updatedQuestion = await tx.question.update({
-      //           where: { id: questionData.id },
-      //           data: {
-      //             type: questionData.type || undefined,
-      //             sorting:
-      //               questionData.sorting !== undefined
-      //                 ? questionData.sorting
-      //                 : undefined,
-      //           },
-      //         });
-
-      //         await updateOrCreateSpecificQuestion(
-      //           tx,
-      //           updatedQuestion.id,
-      //           questionData
-      //         );
-      //       } else {
-      //         const newQuestion = await tx.question.create({
-      //           data: {
-      //             quizScreenId,
-      //             type: questionData.type || "",
-      //             sorting: questionData.sorting || null,
-      //           },
-      //         });
-
-      //         await updateOrCreateSpecificQuestion(
-      //           tx,
-      //           newQuestion.id,
-      //           questionData
-      //         );
-      //       }
-      //     }
-      //   }
-      // break;
       default:
         throw new Error("Unsupported screen type for update.");
     }

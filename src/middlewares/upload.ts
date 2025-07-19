@@ -64,12 +64,6 @@ const s3FileUpload = (dirName: string) => {
       },
     }),
     fileFilter(_, file, callback) {
-      // const isValid =
-      // 	ALLOWED_EXTENSIONS[file.mimetype as keyof typeof ALLOWED_EXTENSIONS];
-      // const uploadError = new Error(
-      // 	`Invalid image type\n${file.mimetype} is not allowed`
-      // );
-      // if (!isValid) return callback(uploadError);
       callback(null, true);
     },
   });

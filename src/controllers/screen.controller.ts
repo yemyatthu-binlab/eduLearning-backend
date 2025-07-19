@@ -252,9 +252,10 @@ const updateScreen = catchAsyncErrors(async (req: Request, res: Response) => {
 export async function updateOrCreateSpecificQuestion(
   tx: any,
   questionId: string,
-  questionData: any
+  questionData: any,
+  uploadedFiles: Express.MulterS3.File[] = []
 ) {
-  console.log("🚀 ~ questionData.type:", questionData.type);
+  console.log("🚀 ~ uploadedFiles:", uploadedFiles);
   switch (questionData.type) {
     case QuestionType.TRUE_FALSE:
       await tx.trueFalseQuestion.upsert({
@@ -297,26 +298,38 @@ export async function updateOrCreateSpecificQuestion(
         },
       });
       break;
-    case QuestionType.IMAGE_CHOICE:
+    case QuestionType.IMAGE_CHOICE: {
+      const incomingOptions = questionData.imageChoiceQuestion?.options || [];
+
+      const optionsWithImages = incomingOptions.map(
+        (opt: any, index: number) => {
+          const matchingFile = uploadedFiles.find(
+            (file) => file.fieldname === `optionImages[${index}]`
+          );
+          return {
+            ...opt,
+            imageUrl: matchingFile ? matchingFile.location : opt.image,
+          };
+        }
+      );
+
       await tx.imageChoiceQuestion.upsert({
-        where: { questionId: questionId },
+        where: { questionId },
         update: {
           title:
             questionData.imageChoiceQuestion?.title !== undefined
               ? questionData.imageChoiceQuestion.title
               : undefined,
-          options:
-            questionData.imageChoiceQuestion?.options !== undefined
-              ? questionData.imageChoiceQuestion.options
-              : undefined,
+          options: optionsWithImages,
         },
         create: {
-          questionId: questionId,
+          questionId,
           title: questionData.imageChoiceQuestion?.title || null,
-          options: questionData.imageChoiceQuestion?.options || [], // Ensure options is a valid JSON array
+          options: optionsWithImages,
         },
       });
       break;
+    }
     case QuestionType.FILL_IN_THE_BLANK:
       await tx.fillInTheBlankQuestion.upsert({
         where: { questionId: questionId },
