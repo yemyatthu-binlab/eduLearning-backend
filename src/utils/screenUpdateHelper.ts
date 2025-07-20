@@ -473,9 +473,11 @@ export const handleVocLessonPhotoScreenUpdate = async (
   const existingItemIds = existingScreen.vocLessonPhoto[0].items.map(
     (item: any) => item.id
   );
+
   const incomingItemIds = parsedItems
     .filter((item: any) => item.id)
     .map((item: any) => item.id);
+
   const itemsToDelete = existingItemIds.filter(
     (id: string) => !incomingItemIds.includes(id)
   );
@@ -486,10 +488,12 @@ export const handleVocLessonPhotoScreenUpdate = async (
     });
   }
 
-  for (const item of parsedItems) {
-    const uploadedFileName = fileMap[item.id] || null;
+  const updatePromises = parsedItems.map((item: any, index: number) => {
+    const uploadedFileName = fileMap[item.id] || fileMap[index] || null;
+
     if (item.id) {
-      await tx.vocLessonPhotoItem.update({
+      // Return the promise for the update operation
+      return tx.vocLessonPhotoItem.update({
         where: { id: item.id },
         data: {
           english: item.english,
@@ -499,7 +503,8 @@ export const handleVocLessonPhotoScreenUpdate = async (
         },
       });
     } else {
-      await tx.vocLessonPhotoItem.create({
+      // Return the promise for the create operation
+      return tx.vocLessonPhotoItem.create({
         data: {
           vocLessonPhotoId: existingScreen.vocLessonPhoto[0].id,
           english: item.english,
@@ -509,7 +514,9 @@ export const handleVocLessonPhotoScreenUpdate = async (
         },
       });
     }
-  }
+  });
+
+  await Promise.all(updatePromises);
 };
 
 export const handleVocLessonListScreenUpdate = async (
