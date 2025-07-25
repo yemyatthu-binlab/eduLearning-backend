@@ -164,28 +164,33 @@ export const handleSlideShowScreenUpdate = async (
     });
   }
 
-  for (const image of parsedImages) {
-    const uploadedFileName = imageMap[image.id] || null;
-    if (image.id) {
-      await tx.slideShowImages.update({
-        where: { id: image.id },
+  const updatePromises = parsedImages.map((item: any, index: number) => {
+    const uploadedFileName = imageMap[item.id] || imageMap[index] || null;
+
+    if (item.id) {
+      // Return the promise for the update operation
+      return tx.slideShowImages.update({
+        where: { id: item.id },
         data: {
-          title: image.title,
-          desc: image.desc,
-          imagePath: uploadedFileName || image.imagePath,
+          title: item.title,
+          desc: item.desc,
+          imagePath: uploadedFileName || item.imagePath,
         },
       });
     } else {
-      await tx.slideShowImages.create({
+      // Return the promise for the create operation
+      return tx.slideShowImages.create({
         data: {
           slideShowScreenId: existingScreen.slideShow[0].id,
-          title: image.title,
-          desc: image.desc,
+          title: item.title,
+          desc: item.desc,
           imagePath: uploadedFileName,
         },
       });
     }
-  }
+  });
+
+  await Promise.all(updatePromises);
 };
 
 export const handleDocumentScreenUpdate = async (
@@ -398,10 +403,12 @@ export const handleFlashCardScreenUpdate = async (
     });
   }
 
-  for (const item of parsedItems) {
-    const uploadedFileName = fileMap[item.id] || null;
+  const updatePromises = parsedItems.map((item: any, index: number) => {
+    const uploadedFileName = fileMap[item.id] || fileMap[index] || null;
+
     if (item.id) {
-      await tx.flashCardItem.update({
+      // Return the promise for the update operation
+      return tx.flashCardItem.update({
         where: { id: item.id },
         data: {
           title: item.title,
@@ -412,7 +419,8 @@ export const handleFlashCardScreenUpdate = async (
         },
       });
     } else {
-      await tx.flashCardItem.create({
+      // Return the promise for the create operation
+      return tx.flashCardItem.create({
         data: {
           flashCardScreenId: existingScreen.flashCard[0].id,
           title: item.title,
@@ -423,7 +431,9 @@ export const handleFlashCardScreenUpdate = async (
         },
       });
     }
-  }
+  });
+
+  await Promise.all(updatePromises);
 };
 
 export const handleVocLessonPhotoScreenUpdate = async (
