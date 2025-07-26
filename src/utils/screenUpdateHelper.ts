@@ -125,14 +125,29 @@ export const handleSlideShowScreenUpdate = async (
   req: Request,
   existingScreen: any
 ) => {
-  const { images } = req.body;
+  const { images, removeAudio } = req.body;
   const imageFiles = req.files as Express.MulterS3.File[];
+  const audioFile = (req.files as Express.MulterS3.File[])?.find(
+    (f) => f.fieldname === "audioFile"
+  );
+
   if (!existingScreen.slideShow?.[0]?.id) {
     throw new Error("SlideShowScreen record not found for this screen.");
   }
+
+  const screenUpdateData: any = {
+    ...getSpecificScreenUpdateData(req),
+  };
+
+  if (audioFile) {
+    screenUpdateData.audioLink = audioFile.location;
+  } else if (removeAudio === "true") {
+    screenUpdateData.audioLink = null;
+  }
+
   await tx.slideShowScreen.update({
     where: { id: existingScreen.slideShow[0].id },
-    data: { ...getSpecificScreenUpdateData(req) },
+    data: screenUpdateData,
   });
 
   const parsedImages = JSON.parse(images);
@@ -288,11 +303,24 @@ export const handleSpringListScreenUpdate = async (
   req: Request,
   existingScreen: any
 ) => {
-  const { springListItems } = req.body;
+  const { springListItems, removeAudio } = req.body;
   const imageFiles = req.files as Express.MulterS3.File[];
+  const audioFile = (req.files as Express.MulterS3.File[])?.find(
+    (f) => f.fieldname === "audioFile"
+  );
 
   if (!existingScreen.springList?.[0]?.id) {
     throw new Error("SpringListScreen record not found for this screen.");
+  }
+
+  const screenUpdateData: any = {
+    ...getSpecificScreenUpdateData(req),
+  };
+
+  if (audioFile) {
+    screenUpdateData.audioLink = audioFile.location;
+  } else if (removeAudio === "true") {
+    screenUpdateData.audioLink = null;
   }
 
   const imageFileMap = new Map<string, string>();
@@ -305,7 +333,7 @@ export const handleSpringListScreenUpdate = async (
   // Update the parent SpringListScreen title/desc
   await tx.springListScreen.update({
     where: { id: existingScreen.springList[0].id },
-    data: { ...getSpecificScreenUpdateData(req) },
+    data: screenUpdateData,
   });
 
   const parsedItems = JSON.parse(springListItems);
