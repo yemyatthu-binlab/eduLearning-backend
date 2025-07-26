@@ -265,6 +265,7 @@ model VocLessonPhoto {
   id        Int                  @id @default(autoincrement())
   screenId  String
   title     String?
+  desc      String?
   audioLink String?
   createdAt DateTime             @default(now())
   updatedAt DateTime             @updatedAt
@@ -288,6 +289,7 @@ model VocLessonList {
   id        Int                 @id @default(autoincrement())
   screenId  String
   title     String?
+  desc      String?
   audioLink String?
   createdAt DateTime            @default(now())
   updatedAt DateTime            @updatedAt
