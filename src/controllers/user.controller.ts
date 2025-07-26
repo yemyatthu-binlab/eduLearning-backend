@@ -4,6 +4,7 @@ import { PrismaClient, Role, Status } from "../../generated/prisma";
 import { catchAsyncErrors } from "../utils/catchAsyncErrors";
 import { sendPaginatedResponse } from "../utils/paginationResponse";
 import excel from "exceljs";
+import { generateRandomPassword } from "../utils/helper";
 
 const prisma = new PrismaClient();
 
@@ -120,7 +121,7 @@ export const bulkCreateUsers = catchAsyncErrors(
 
         if (!user) {
           // Create new user
-          const password = Math.random().toString(36).slice(-12);
+          const password = generateRandomPassword(8);
           const randomToken = password;
           const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -385,7 +386,7 @@ export const getUserDetails = catchAsyncErrors(
         courses: {
           select: {
             progressPercent: true,
-            status: true,    
+            status: true,
             createdAt: true,
             course: {
               select: {
@@ -493,5 +494,65 @@ export const removeCourseFromUser = catchAsyncErrors(
         message: "Somethings went worng",
       });
     }
+  }
+);
+
+export const changePassword = catchAsyncErrors(
+  async (req: Request, res: Response) => {
+    const { currentPassword, newPassword, confirmPassword, userId } = req.body;
+
+    // 1. Validate input
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res
+        .status(400)
+        .json({ message: "All password fields are required." });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res
+        .status(400)
+        .json({ message: "New password and confirm password do not match." });
+    }
+
+    if (newPassword.length < 8) {
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 8 characters long." });
+    }
+
+    // 2. Fetch the user from DB
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    // 3. Verify the current password
+    const isPasswordCorrect = await bcrypt.compare(
+      currentPassword,
+      user.password
+    );
+
+    if (!isPasswordCorrect) {
+      return res.status(401).json({ message: "Invalid current password." });
+    }
+
+    // 4. Hash the new password and update the user
+    const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: hashedNewPassword,
+        randToken: newPassword,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Password changed successfully.",
+    });
   }
 );
