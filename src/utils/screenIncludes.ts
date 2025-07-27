@@ -17,6 +17,7 @@ export const screenIncludes = {
           multipleChoiceQuestion: true,
           imageChoiceQuestion: true,
           fillInTheBlankQuestion: true,
+          fillInTheBlankImageQuestion: true,
           matchingQuizQuestion: {
             include: {
               leftOptions: true,

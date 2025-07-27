@@ -64,6 +64,7 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
                     multipleChoiceQuestion: true,
                     imageChoiceQuestion: true,
                     fillInTheBlankQuestion: true,
+                    fillInTheBlankImageQuestion: true,
                     matchingQuizQuestion: {
                       include: {
                         leftOptions: true,
@@ -138,6 +139,8 @@ const getModuleById = catchAsyncErrors(async (req: Request, res: Response) => {
                 if (!("imageChoiceQuestion" in q)) q.imageChoiceQuestion = null;
                 if (!("fillInTheBlankQuestion" in q))
                   q.fillInTheBlankQuestion = null;
+                if (!("fillInTheBlankImageQuestion" in q))
+                  q.fillInTheBlankImageQuestion = null;
               }
             }
           }
@@ -498,6 +501,7 @@ const listModules = catchAsyncErrors(async (req: Request, res: Response) => {
                       multipleChoiceQuestion: true,
                       imageChoiceQuestion: true,
                       fillInTheBlankQuestion: true,
+                      fillInTheBlankImageQuestion: true,
                       matchingQuizQuestion: {
                         include: {
                           leftOptions: true,

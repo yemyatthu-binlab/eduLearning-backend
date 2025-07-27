@@ -352,6 +352,23 @@ export async function updateOrCreateSpecificQuestion(
       });
       break;
 
+    case QuestionType.FILL_IN_THE_BLANK_IMAGE:
+      await tx.fillInTheBlankImageQuestion.upsert({
+        where: { questionId },
+        update: {
+          title: questionData.fillInTheBlankImageQuestion.title,
+          correctAnswer: questionData.fillInTheBlankImageQuestion.correctAnswer,
+          imageUrl: questionData.fillInTheBlankImageQuestion.imageUrl, // ✅ comes from injected field
+        },
+        create: {
+          questionId,
+          title: questionData.fillInTheBlankImageQuestion.title,
+          correctAnswer: questionData.fillInTheBlankImageQuestion.correctAnswer,
+          imageUrl: questionData.fillInTheBlankImageQuestion.imageUrl,
+        },
+      });
+      break;
+
     case QuestionType.MATCHING:
       const { matchingQuizQuestion } = questionData;
       console.log("🚀 ~ matchingQuizQuestion:", matchingQuizQuestion);

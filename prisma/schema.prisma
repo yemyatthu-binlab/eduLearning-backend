@@ -346,6 +346,7 @@ model Question {
   multipleChoiceQuestion MultipleChoiceQuestion?
   imageChoiceQuestion    ImageChoiceQuestion?
   fillInTheBlankQuestion FillInTheBlankQuestion?
+  fillInTheBlankImageQuestion FillInTheBlankImageQuestion?
   matchingQuizQuestion   MatchingQuizQuestion?
   rearrangeQuestion      RearrangeQuestion?
 }
@@ -432,6 +433,17 @@ model FillInTheBlankQuestion {
   question      Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 }
 
+model FillInTheBlankImageQuestion {
+  id            Int      @id @default(autoincrement())
+  questionId    String   @unique
+  title         String?
+  imageUrl      String?
+  correctAnswer String // The expected answer string (or JSONB for multiple answers in PostgreSQL)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  question      Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
 model RearrangeQuestion {
   id           Int                     @id @default(autoincrement())
   questionId   String                  @unique
@@ -506,6 +518,7 @@ enum QuestionType {
   MULTIPLE_CHOICE
   IMAGE_CHOICE
   FILL_IN_THE_BLANK
+  FILL_IN_THE_BLANK_IMAGE
   MATCHING
   REARRANGE
 }

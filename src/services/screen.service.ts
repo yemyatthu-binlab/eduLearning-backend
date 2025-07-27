@@ -19,6 +19,8 @@ const prisma = new PrismaClient();
 
 export async function updateScreenService(req: any) {
   const uploadedFiles = req.files as Express.MulterS3.File[];
+  console.log("another------------------>", uploadedFiles);
+  
   const { id } = req.params;
   const { type, title, desc } = req.body;
 
@@ -160,6 +162,18 @@ export async function updateScreenService(req: any) {
               }
               // Replace updated options back
               questionData.imageChoiceQuestion.options = options;
+            }
+
+            if (questionData.type === "FILL_IN_THE_BLANK_IMAGE") {
+              // Check if the frontend sent an image index for this question
+              if (questionData.imageIndex !== undefined) {
+                const fieldName = `questionImages[${questionData.imageIndex}]`;
+                const imageFile = uploadedFiles.find(file => file.fieldname === fieldName);
+
+                if (imageFile && imageFile.location) {
+                  questionData.fillInTheBlankImageQuestion.imageUrl = imageFile.location;
+                }
+              }
             }
 
             if (questionData.id) {
