@@ -367,13 +367,15 @@ export const searchUser = catchAsyncErrors(
 export const getUserDetails = catchAsyncErrors(
   async (req: Request, res: Response) => {
     const { userId } = req.params;
+    const parsedUserId = parseInt(userId, 10);
 
-    if (!userId || isNaN(parseInt(userId))) {
+    if (!userId || isNaN(parsedUserId)) {
       return res.status(400).json({ message: "Invalid user ID" });
     }
 
+    // Fetch the user with deeply nested data needed for progress calculation
     const user = await prisma.user.findUnique({
-      where: { id: parseInt(userId) },
+      where: { id: parsedUserId },
       select: {
         id: true,
         email: true,
@@ -384,9 +386,9 @@ export const getUserDetails = catchAsyncErrors(
         createdAt: true,
         updatedAt: true,
         courses: {
+          // This is the UserCourse model
           select: {
-            progressPercent: true,
-            status: true,
+            status: true, // We need the original status for the 'INVITED' state
             createdAt: true,
             course: {
               select: {
@@ -395,14 +397,30 @@ export const getUserDetails = catchAsyncErrors(
                 imageUrl: true,
                 createdAt: true,
                 modules: {
+                  orderBy: { sorting: "asc" },
                   select: {
                     id: true,
                     title: true,
                     type: true,
                     sorting: true,
-                  },
-                  orderBy: {
-                    sorting: "asc",
+                    // Efficiently count total screens per module
+                    _count: {
+                      select: { screens: true },
+                    },
+                    // Fetch only the screens completed by the user to count them
+                    screens: {
+                      where: {
+                        UserScreen: {
+                          some: {
+                            userId: parsedUserId,
+                            isCompleted: true,
+                          },
+                        },
+                      },
+                      select: {
+                        id: true, // We only need the count, so fetching ID is enough
+                      },
+                    },
                   },
                 },
               },
@@ -416,6 +434,7 @@ export const getUserDetails = catchAsyncErrors(
       return res.status(404).json({ message: "User not found" });
     }
 
+    // Format the user data and calculate progress/status for each course
     const formattedUser = {
       id: user.id,
       email: user.email,
@@ -425,19 +444,48 @@ export const getUserDetails = catchAsyncErrors(
       role: user.role,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
-      courses: user.courses.map((userCourse) => ({
-        id: userCourse.course.id,
-        title: userCourse.course.title,
-        imageUrl: userCourse.course.imageUrl,
-        enrolledAt: userCourse.createdAt,
-        createdAt: userCourse.course.createdAt,
-        modules: userCourse.course.modules.map((module) => ({
-          id: module.id,
-          title: module.title,
-          type: module.type,
-          order: module.sorting,
-        })),
-      })),
+      courses: user.courses.map((userCourse) => {
+        let totalScreens = 0;
+        let completedScreens = 0;
+
+        // Sum up total and completed screens from all modules in the course
+        userCourse.course.modules.forEach((module) => {
+          totalScreens += module._count.screens;
+          completedScreens += module.screens.length; // .length gives the count of completed screens
+        });
+
+        // Calculate progress percentage
+        const progressPercent =
+          totalScreens > 0
+            ? Math.round((completedScreens / totalScreens) * 100)
+            : 0;
+
+        // Determine the actual status based on progress
+        let actualStatus: "COMPLETED" | "IN_PROGRESS" | "INVITED" =
+          userCourse.status;
+        if (progressPercent === 100) {
+          actualStatus = "COMPLETED";
+        } else if (progressPercent > 0) {
+          actualStatus = "IN_PROGRESS";
+        }
+        // If progress is 0, we keep the original status (e.g., 'INVITED')
+
+        return {
+          id: userCourse.course.id,
+          title: userCourse.course.title,
+          imageUrl: userCourse.course.imageUrl,
+          enrolledAt: userCourse.createdAt,
+          createdAt: userCourse.course.createdAt,
+          progressPercent: progressPercent, // Add calculated progress
+          status: actualStatus, // Add calculated status
+          modules: userCourse.course.modules.map((module) => ({
+            id: module.id,
+            title: module.title,
+            type: module.type,
+            order: module.sorting,
+          })),
+        };
+      }),
     };
 
     res.status(200).json({
