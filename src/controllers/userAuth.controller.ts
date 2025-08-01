@@ -29,6 +29,12 @@ export const loginUser = catchAsyncErrors(
         return res.status(401).json({ message: "Invalid credentials." });
       }
 
+      if (user.status === "DEACTIVATED") {
+        return res.status(403).json({
+          message: "Invalid credentials.",
+        });
+      }
+
       const isMatch = await bcrypt.compare(password, user.password);
       if (!isMatch) {
         return res.status(401).json({ message: "Invalid credentials." });
@@ -43,6 +49,13 @@ export const loginUser = catchAsyncErrors(
       const token = jwt.sign(payload, ACCESS_TOKEN_SECRET, {
         expiresIn: "7d",
       });
+
+      if (user.status !== "ACTIVE") {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { status: "ACTIVE" },
+        });
+      }
 
       const { password: _, ...userWithoutPassword } = user;
       res.json({
@@ -88,10 +101,54 @@ export const verifyUserToken = catchAsyncErrors(
         .json({ success: false, message: "User not found" });
     }
 
+    if (dbUser.status === "DEACTIVATED") {
+      return res.status(403).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    if (dbUser.status !== "ACTIVE") {
+      await prisma.user.update({
+        where: { id: dbUser.id },
+        data: { status: "ACTIVE" },
+      });
+    }
+
     res.json({
       success: true,
       message: "Token is valid",
       data: dbUser,
     });
+  }
+);
+
+export const deactivateUser = catchAsyncErrors(
+  async (req: Request, res: Response) => {
+    const user = req.user;
+
+    if (!user) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const userId = user.id;
+
+    try {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { status: "DEACTIVATED" },
+      });
+
+      res.json({
+        success: true,
+        message: "Account deactivated successfully",
+      });
+    } catch (error) {
+      console.error("Deactivation Error:", error);
+      res.status(500).json({
+        success: false,
+        message: "Internal server error during deactivation",
+      });
+    }
   }
 );
