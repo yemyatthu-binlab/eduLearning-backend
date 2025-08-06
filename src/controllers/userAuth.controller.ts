@@ -40,22 +40,26 @@ export const loginUser = catchAsyncErrors(
         return res.status(401).json({ message: "Invalid credentials." });
       }
 
+      const updatedUser = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          tokenVersion: {
+            increment: 1,
+          },
+          status: "ACTIVE",
+        },
+      });
+
       const payload = {
         id: user.id,
         username: user.username,
         role: user.role,
+        tokenVersion: updatedUser.tokenVersion, 
       };
 
       const token = jwt.sign(payload, ACCESS_TOKEN_SECRET, {
         expiresIn: "7d",
       });
-
-      if (user.status !== "ACTIVE") {
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { status: "ACTIVE" },
-        });
-      }
 
       const { password: _, ...userWithoutPassword } = user;
       res.json({

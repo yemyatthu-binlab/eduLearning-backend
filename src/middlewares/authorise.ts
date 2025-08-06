@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { catchAsyncErrors } from "../utils/catchAsyncErrors";
 import { AdminRoles } from "../constants/roles";
-import { Role } from "../../generated/prisma";
+import { Prisma, PrismaClient, Role } from "../../generated/prisma";
 
 interface AdminJwtPayload {
   id: number;
@@ -16,6 +16,7 @@ interface UserJwtPayload {
   id: number;
   username: string;
   role: Role;
+  tokenVersion: number;
   iat: number;
   exp: number;
 }
@@ -28,6 +29,8 @@ declare global {
     }
   }
 }
+
+const prisma = new PrismaClient();
 
 export const authoriseAdmin = (allowedRoles: AdminRoles[]) =>
   catchAsyncErrors(async (req: Request, res: Response, next: NextFunction) => {
@@ -69,6 +72,17 @@ export const authoriseUser = (allowedRoles?: Role[]) =>
         token,
         process.env.ACCESS_TOKEN_SECRET as string
       ) as UserJwtPayload;
+
+      const user = await prisma.user.findUnique({
+        where: { id: decoded.id },
+        select: { tokenVersion: true, status: true },
+      });
+
+      if (!user || user.tokenVersion !== decoded.tokenVersion) {
+        return res.status(403).json({
+          message: "Forbidden: Session has expired. Please log in again.",
+        });
+      }
 
       // Check if allowed roles are specified and user has required role
       if (
